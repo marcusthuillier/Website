@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Undefeated XV</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%239B3D36'/><text x='16' y='22' font-family='DM Sans,sans-serif' font-size='13' font-weight='700' fill='white' text-anchor='middle'>MT</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1785168622">
+<link rel="stylesheet" href="style.css?v=1796961760">
 </head>
 <body>
 
@@ -22,31 +23,40 @@
   <section id="screen-home" class="screen">
     <div class="home-inner">
       <h1 class="logo">UNDEFEATED<span>XV</span></h1>
-      <p class="tagline">Spin for a random nation and World Cup, pick a player from that real squad. Repeat until your XV is full.<br>Then pick how you want to test them.</p>
-      <label class="stats-toggle">
-        <input type="checkbox" id="toggle-stats" checked>
-        <span class="stats-toggle-track"><span class="stats-toggle-thumb"></span></span>
-        <span class="stats-toggle-label" id="toggle-stats-label">See the stats</span>
-      </label>
-      <button id="btn-start" class="btn btn-primary">Start the draft</button>
+      <p class="tagline">A new challenge every day, built from real World Cup squads and real ratings.</p>
+
+      <div class="daily-cta-group">
+        <button id="btn-daily" class="btn btn-primary btn-gold daily-cta">
+          🗓️ Daily Challenge
+          <span class="daily-cta-sub">4 real picks per slot, no ratings shown · then beat today's opponent</span>
+        </button>
+      </div>
+
+      <details class="free-play-details">
+        <summary>Free play — build any team, test it against anyone</summary>
+        <div class="free-play-body">
+          <label class="stats-toggle">
+            <input type="checkbox" id="toggle-stats" checked>
+            <span class="stats-toggle-track"><span class="stats-toggle-thumb"></span></span>
+            <span class="stats-toggle-label" id="toggle-stats-label">See the stats</span>
+          </label>
+          <button id="btn-start" class="btn btn-ghost">Start the draft</button>
+          <button id="btn-load-team" class="btn btn-ghost">Load a saved team</button>
+        </div>
+      </details>
+
       <button id="btn-ratings" class="btn btn-ghost">Browse player ratings</button>
       <button id="btn-how" class="btn btn-ghost">How it works</button>
     </div>
   </section>
 
-  <!-- WORLD CUP: YEAR PICKER (reached after the draft, once your XV is full) -->
-  <section id="screen-history-year" class="screen hidden">
+  <!-- SAVED TEAMS -->
+  <section id="screen-saved-teams" class="screen hidden">
     <header class="draft-header">
-      <h2>Pick a World Cup</h2>
-      <button id="btn-history-back" class="btn-ghost-small">Back</button>
+      <h2>Saved teams</h2>
+      <button id="btn-saved-teams-back" class="btn-ghost-small">Back</button>
     </header>
-    <p class="pick-empty" style="padding:0 0 16px;text-align:left;">
-      Your XV drops into a real pool from that tournament, replacing one of its
-      real teams — then plays a real run through the actual bracket that
-      unfolds from there, real opponents and all. 1987–2023 are real history;
-      2027 is the real draw for the tournament that hasn't been played yet.
-    </p>
-    <div id="history-year-list" class="picker-list"></div>
+    <div id="saved-teams-list" class="picker-list"></div>
   </section>
 
   <!-- RATINGS BROWSER -->
@@ -63,13 +73,20 @@
   <section id="screen-how" class="screen hidden">
     <div class="panel">
       <h2>How it works</h2>
+      <p class="how-section-label">Daily Challenge</p>
       <ol class="how-list">
-        <li><strong>Fill 10 positions.</strong> Prop, Hooker, Lock, Flanker, Number 8, Scrum-half, Fly-half, Centre, Wing, Fullback.</li>
-        <li><strong>See the stats, or don't.</strong> Toggle "See the stats" off before you start and you'll draft blind — no ratings shown, players listed alphabetically instead of best-first.</li>
-        <li><strong>Spin.</strong> Hit the spin button and the game randomly lands on a real nation's squad from a real World Cup (New Zealand 1987, South Africa 1995, England 2003...). Not happy with it? Spin again, no limit.</li>
-        <li><strong>Pick a player.</strong> Choose anyone from that squad who still has an open slot in your XV. Spin again for the next one. Repeat until all 10 are filled, mixing nations and decades however it lands.</li>
+        <li><strong>15 slots, 4 real options each.</strong> Same puzzle for everyone, every day — no ratings shown. Go with who you'd actually pick, not the biggest number.</li>
+        <li><strong>One attempt a day.</strong> Your finished XV then plays a real simulated match against today's opponent — same mid-table nation for everyone, revealed before you pick, so the test is fair every day. Win, and your streak continues; lose, and it resets, same as missing a day.</li>
+      </ol>
+
+      <p class="how-section-label">Free play (secondary)</p>
+      <ol class="how-list">
+        <li><strong>Fill a full 15-man XV.</strong> Loosehead + tighthead Prop, Hooker, 2 Locks, 2 Flankers, Number 8, Scrum-half, Fly-half, 2 Wings, 2 Centres, Fullback — a real matchday team sheet, shirt numbers 1-15.</li>
+        <li><strong>Spin, don't shop.</strong> Hit "Respin" and it lands on a random real nation's squad from a real World Cup; pick anyone from that squad for an open slot. Repeat until full — no picking from the whole game's player pool.</li>
         <li><strong>Build chemistry.</strong> Players from the same nation link up, and players who were literally on the same World Cup squad link up even harder.</li>
-        <li><strong>Then pick a mode</strong> — once your XV is full: <strong>Regular Competition</strong> (all 24 real nations that qualified for the 2027 World Cup, in order, no elimination — perfect is 24-0); <strong>World Cup</strong> (pick any tournament, 1987 through the real 2027 draw, and play a real run through that year's actual bracket — one loss ends it); or <strong>Gauntlet</strong> (the 10 highest real Elo team-seasons ever recorded, back to back — you play all 10 no matter what).</li>
+        <li><strong>Explore.</strong> Once your XV is full, pick ANY opponent — any of the 24 real nations in the 2027 World Cup at their current Elo, or any real team from a specific past World Cup — and simulate a match to see what your XV can do against them.</li>
+        <li><strong>Climb the ladder.</strong> Your team starts at its own computed Elo and moves up or down after every match, exactly like a real Elo rating — the nation you played keeps its own Elo unchanged. Shows where you'd rank against the real current world rankings.</li>
+        <li><strong>Save your team.</strong> Name it and it's saved right in your browser — come back anytime and keep playing matches with the same team, same Elo, same history.</li>
       </ol>
       <button class="btn btn-primary" id="btn-how-back">Back</button>
     </div>
@@ -79,13 +96,14 @@
   <section id="screen-draft" class="screen wide-screen hidden">
     <header class="draft-header">
       <h2>Build your XV</h2>
-      <div id="draft-progress" class="draft-progress">0 / 10</div>
+      <div id="draft-progress" class="draft-progress">0 / 15</div>
     </header>
+    <p id="daily-opponent-banner" class="daily-opponent-banner hidden"></p>
 
     <div class="draft-columns">
       <!-- PICK PANE (left) -->
       <div class="pick-pane">
-        <div class="spin-controls">
+        <div id="spin-controls" class="spin-controls">
           <button id="btn-spin-all" class="btn btn-primary btn-spin">🎲 Respin all</button>
           <button id="btn-spin-date" class="btn btn-ghost" disabled>📅 Change date</button>
           <button id="btn-spin-team" class="btn btn-ghost" disabled>🌍 Change team</button>
@@ -101,30 +119,72 @@
         <div class="squad-footer">
           <div id="team-preview" class="team-preview"></div>
           <div id="mode-buttons" class="mode-buttons hidden">
-            <button id="btn-mode-regular" class="btn btn-primary">Regular Competition</button>
-            <button id="btn-mode-worldcup" class="btn btn-primary btn-gold">World Cup</button>
-            <button id="btn-mode-gauntlet" class="btn btn-primary btn-gold">🔥 Gauntlet</button>
+            <button id="btn-explore" class="btn btn-primary btn-gold">Explore what this XV can do</button>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- END -->
+  <!-- EXPLORE: pick any opponent, current or historical -->
+  <section id="screen-explore" class="screen hidden">
+    <header class="draft-header">
+      <h2>Pick an opponent</h2>
+      <button id="btn-explore-back" class="btn-ghost-small">Back to team</button>
+    </header>
+    <div id="team-status" class="team-status"></div>
+    <button id="btn-leaderboard" class="btn-ghost-small leaderboard-link">🏆 See the full world ranking</button>
+    <input id="explore-search" class="picker-search" type="text" placeholder="Search nations, years (e.g. 2003, New Zealand)...">
+    <div id="explore-list" class="picker-list ratings-list"></div>
+  </section>
+
+  <!-- WORLD RANKING: your team's Elo plotted against the real current table -->
+  <section id="screen-leaderboard" class="screen hidden">
+    <header class="draft-header">
+      <h2>World ranking</h2>
+      <button id="btn-leaderboard-back" class="btn-ghost-small">Back</button>
+    </header>
+    <p class="leaderboard-caption">Your team, plotted against the real current Elo of every 2027 World Cup nation.</p>
+    <div id="leaderboard-list" class="leaderboard-list"></div>
+  </section>
+
+  <!-- DAILY CHALLENGE RESULT -->
+  <section id="screen-daily-result" class="screen wide-screen hidden">
+    <div class="panel end-panel daily-result-panel">
+      <h2 id="daily-result-title"></h2>
+      <p class="daily-result-score-label">Squad rating</p>
+      <p id="daily-result-score" class="daily-result-score"></p>
+      <div id="daily-result-squad" class="slots-list daily-result-squad"></div>
+      <div id="daily-result-match" class="result-row hidden"></div>
+      <div id="daily-result-grid" class="daily-result-grid"></div>
+      <p id="daily-result-streak" class="daily-result-streak"></p>
+      <div class="end-actions">
+        <button id="btn-daily-share" class="btn btn-ghost">📋 Share result</button>
+        <button id="btn-daily-back" class="btn btn-primary btn-gold">Back home</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MATCH RESULT -->
   <section id="screen-end" class="screen hidden">
     <div class="panel end-panel">
       <h2 id="end-title"></h2>
       <p id="end-subtitle"></p>
       <div id="end-log" class="result-log"></div>
+      <div id="save-team-form" class="save-team-form hidden">
+        <input id="save-team-name-input" type="text" placeholder="Name your team..." maxlength="40">
+        <button id="btn-save-team-confirm" class="btn btn-primary">Confirm</button>
+      </div>
       <div class="end-actions">
-        <button id="btn-copy" class="btn btn-ghost">Copy result</button>
-        <button id="btn-restart" class="btn btn-primary">Draft a new XV</button>
+        <button id="btn-save-team" class="btn btn-ghost">💾 Save team</button>
+        <button id="btn-play-another" class="btn btn-primary btn-gold">Play another match</button>
+        <button id="btn-restart" class="btn btn-ghost">New team</button>
       </div>
     </div>
   </section>
 
 </div>
 
-<script src="main.js?v=1785168622"></script>
+<script src="main.js?v=1796961760"></script>
 </body>
 </html>

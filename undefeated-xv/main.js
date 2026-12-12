@@ -1,29 +1,40 @@
 (() => {
   "use strict";
 
-  // ---------- Formation: 11 unique slots, one player per named position ----------
+  // ---------- Formation: a full 15-man matchday XV, real position counts ----------
+  // Positions like Prop/Lock/Flanker/Centre/Wing carry two slots each (real
+  // rugby distinguishes loosehead/tighthead, blindside/openside,
+  // inside/outside — but players_master.json only tags a generic position
+  // per player, not a side), so both slots share the same label and either
+  // one you draft for that position can fill either slot.
   const FORMATION = [
-    { key: "prop", label: "Prop", pos: "Prop" },
+    { key: "prop1", label: "Prop", pos: "Prop" },
     { key: "hooker", label: "Hooker", pos: "Hooker" },
-    { key: "lock", label: "Lock", pos: "Lock" },
-    { key: "flanker", label: "Flanker", pos: "Flanker" },
+    { key: "prop2", label: "Prop", pos: "Prop" },
+    { key: "lock1", label: "Lock", pos: "Lock" },
+    { key: "lock2", label: "Lock", pos: "Lock" },
+    { key: "flanker1", label: "Flanker", pos: "Flanker" },
+    { key: "flanker2", label: "Flanker", pos: "Flanker" },
     { key: "no8", label: "Number 8", pos: "Number 8" },
     { key: "scrumhalf", label: "Scrum-half", pos: "Scrum-half" },
     { key: "flyhalf", label: "Fly-half", pos: "Fly-half" },
-    { key: "centre", label: "Centre", pos: "Centre" },
-    { key: "wing", label: "Wing", pos: "Wing" },
+    { key: "wing1", label: "Wing", pos: "Wing" },
+    { key: "centre1", label: "Centre", pos: "Centre" },
+    { key: "centre2", label: "Centre", pos: "Centre" },
+    { key: "wing2", label: "Wing", pos: "Wing" },
     { key: "fullback", label: "Fullback", pos: "Fullback" },
   ];
 
   // How the squad panel groups slots into rows — a real team sheet, not a
-  // flat list: front row pair, second row, back row pair, half-backs,
-  // centre/wing pair, fullback alone.
+  // flat list: front row (1-2-3), second row (4-5), back row (6-7-8),
+  // half-backs (9-10), back three-quarters in real shirt-number order
+  // (11-12-13-14: wing/centre/centre/wing), fullback alone (15).
   const FORMATION_ROWS = [
-    ["prop", "hooker"],
-    ["lock"],
-    ["flanker", "no8"],
+    ["prop1", "hooker", "prop2"],
+    ["lock1", "lock2"],
+    ["flanker1", "flanker2", "no8"],
     ["scrumhalf", "flyhalf"],
-    ["centre", "wing"],
+    ["wing1", "centre1", "centre2", "wing2"],
     ["fullback"],
   ];
 
@@ -37,6 +48,42 @@
   };
   const flagFor = (nation) => FLAGS[nation] || "🏉";
 
+  // ---------- Seeded randomness (Daily Challenge) ----------
+  // Every visitor needs the SAME "random" pool on a given calendar day —
+  // Math.random() can't do that, so the seed is derived from the date
+  // string itself (mulberry32: small, fast, good-enough
+  // distribution for game content, not cryptographic).
+  function hashSeed(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return () => {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= h >>> 16) >>> 0;
+    };
+  }
+  function mulberry32(seedFn) {
+    let a = seedFn();
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function todayKey() {
+    // Local calendar date, not UTC — "today" should match the player's own
+    // clock, the same way a daily puzzle resetting at midnight would.
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function seededRandom(seedStr) {
+    return mulberry32(hashSeed(seedStr));
+  }
+
   // ---------- State ----------
   let PLAYERS = [];          // players_master.json — one row per unique player
   let TEAM_ERAS = [];        // team_eras.json — one row per (nation, year) with roster
@@ -49,8 +96,22 @@
   let teamChangeUsed = false; // "Change team" — once per whole draft, not once per turn
   let NATION_ELO = {};       // nation -> real current Elo, from rwc2027.json
   let blindMode = false;     // "no stats": ratings hidden, pick lists alphabetical
-  let historyYear = null;    // set only once "World Cup" mode's year picker is used, post-draft
-  let campaign = { mode: "regular", title: "", round: 0, wins: 0, losses: 0, log: [], series: [], teamElo: 0, teamRating: 0 };
+  let draftMode = "spin";    // "spin" (free play) or "daily" (see Daily Challenge section)
+  let dailyPool = [];        // today's 15 x 4 candidates, seeded — see buildDailyPool()
+  let dailyPickTiers = [];   // which of the 4 candidates (0=best..3=weakest) was picked per slot
+  // Placeholder only, before a squad exists to compute a real Elo from — the
+  // moment the draft completes and Explore is opened, team.elo is overwritten
+  // with the actual computed squad strength (computeTeam().teamElo). Matches
+  // that value's own reference point so an unfilled/mid-draft team doesn't
+  // display something wildly out of range in the meantime.
+  const TEAM_START_ELO = 1850;
+  // The active team's persistent ladder state — survives across many
+  // matches (that's the whole point), not reset after one result the way
+  // the old campaign object was. savedId is null until "Save team" is used
+  // for the first time, after which it's the localStorage key this team
+  // re-saves to.
+  let team = { name: null, savedId: null, elo: TEAM_START_ELO, matches: [] };
+  let lastMatch = null; // the most recently played match, for the result screen
 
   // ---------- DOM ----------
   const $ = (id) => document.getElementById(id);
@@ -58,9 +119,12 @@
     home: $("screen-home"),
     how: $("screen-how"),
     ratings: $("screen-ratings"),
-    historyYear: $("screen-history-year"),
+    savedTeams: $("screen-saved-teams"),
     draft: $("screen-draft"),
+    explore: $("screen-explore"),
+    leaderboard: $("screen-leaderboard"),
     end: $("screen-end"),
+    dailyResult: $("screen-daily-result"),
   };
 
   function showScreen(name) {
@@ -169,7 +233,10 @@
       preview.textContent = "";
       return;
     }
-    if (blindMode) {
+    // Daily Challenge hides the running rating too — watching the average
+    // move after each pick would let you reverse-engineer whether that pick
+    // was good, defeating the whole "no numbers, go with what you know" point.
+    if (blindMode || draftMode === "daily") {
       preview.textContent = `${filled.length}/${FORMATION.length} filled`;
       return;
     }
@@ -427,9 +494,8 @@
   }
 
   function randNormal(mean, std) {
-    let u = 0, v = 0;
-    while (u === 0) u = Math.random();
-    while (v === 0) v = Math.random();
+    const u = 1 - Math.random(); // (0,1] -- Math.random() can return exactly 0, which log() can't take
+    const v = Math.random();
     const z = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
     return mean + z * std;
   }
@@ -489,496 +555,538 @@
     return { myScore: nearestValidScore(myScore), oppScore: nearestValidScore(oppScore), won };
   }
 
-  // ---------- Campaign series builders ----------
-  // Regular Competition: every one of the 24 real nations that qualified
-  // for the 2027 World Cup, in order (weakest real Elo first) — a full
-  // season, no elimination. Perfect is 24-0.
-  function buildRegularSeries() {
-    const teams = Object.values(RWC2027.pools).flat().slice();
-    teams.sort((a, b) => a.elo - b.elo);
-    return teams.map((o, i) => ({ ...o, roundLabel: `Match ${i + 1} of ${teams.length}` }));
-  }
-
-  // Gauntlet: the 10 highest real Elo (nation, year) team-seasons ever
-  // recorded in the historical dataset (1987-2023) — the actual toughest
-  // teams that have ever existed (1999 New Zealand, 2023 Ireland, etc.),
-  // not just today's top 10 nations. Played weakest-of-the-ten first; no
-  // elimination — you play all 10 regardless of result.
-  function buildGauntletSeries() {
-    const entries = [];
+  // ---------- Opponents: any current nation, or any real past team-era ----------
+  function buildOpponentList() {
+    const opponents = [];
+    Object.values(RWC2027.pools).flat().forEach((t) => {
+      opponents.push({
+        id: `current|${t.nation}`, nation: t.nation, year: null, elo: t.elo, isCurrent: true,
+      });
+    });
     Object.entries(HISTORICAL_ELO).forEach(([year, byNation]) => {
       Object.entries(byNation).forEach(([nation, elo]) => {
-        entries.push({ nation, year, elo });
+        opponents.push({
+          id: `hist|${year}|${nation}`, nation, year, elo, isCurrent: false,
+          wonThatYear: RWC_HISTORY[year]?.champion === nation,
+        });
       });
     });
-    entries.sort((a, b) => b.elo - a.elo);
-    const top10 = entries.slice(0, 10).sort((a, b) => a.elo - b.elo);
-    return top10.map((o, i) => ({ ...o, roundLabel: `Gauntlet ${i + 1} of 10 · ${o.year}` }));
+    return opponents;
   }
 
-  // ---------- Campaign screen ----------
-  function startCampaign(mode) {
-    const { teamElo, teamRating } = computeTeam();
-    campaign = { mode, title: "", round: 0, wins: 0, losses: 0, log: [], series: [], teamElo, teamRating };
-
-    if (mode === "regular") {
-      campaign.title = "Regular Competition";
-      campaign.series = buildRegularSeries();
-      // A full season isn't a knockout with per-round suspense — simulate
-      // the whole thing at once and jump straight to the final record.
-      campaign.series.forEach((opp) => {
-        const result = simulateMatch(teamElo, opp.elo);
-        campaign.log.push({ nation: opp.nation, ...result });
-        if (result.won) campaign.wins += 1; else campaign.losses += 1;
-      });
-      campaign.round = campaign.series.length - 1;
-      endCampaign(campaign.losses === 0);
-      return;
-    }
-
-    if (mode === "gauntlet") {
-      campaign.title = "Gauntlet";
-      campaign.series = buildGauntletSeries();
-      // All 10 toughest team-seasons ever recorded, back to back — no
-      // elimination on a loss, you play the whole gauntlet either way.
-      campaign.series.forEach((opp) => {
-        const result = simulateMatch(teamElo, opp.elo);
-        campaign.log.push({ nation: opp.nation, year: opp.year, ...result, roundLabel: opp.roundLabel });
-        if (result.won) campaign.wins += 1; else campaign.losses += 1;
-      });
-      campaign.round = campaign.series.length - 1;
-      endCampaign(campaign.losses === 0);
-      return;
-    }
-
-    if (mode === "worldcup") {
-      campaign.title = "Rugby World Cup 2027";
-      simulateRealWorldCup2027();
-      return;
-    }
-
-    campaign.title = `${historyYear} Rugby World Cup`;
-    simulateRealHistoryYear();
+  // ---------- Elo ladder ----------
+  const ELO_K_FACTOR = 32; // standard chess-style K; one result can move ~32 points at a coin-flip Elo gap
+  function eloDelta(myElo, oppElo, won) {
+    const expected = winProbability(myElo, oppElo);
+    const actual = won ? 1 : 0;
+    return Math.round(ELO_K_FACTOR * (actual - expected));
   }
 
-  // ---------- Rugby World Cup 2027: a real run through the real draw ----------
-  // Your XV drops into one of the 6 real pools (replacing one of its 4 real
-  // teams) and plays a real pool campaign: not just its own 3 games, but the
-  // other 3 real teams' games against each other too, and all 5 OTHER real
-  // pools fully simulated as well — so who tops each pool, and therefore who
-  // you actually meet in the bracket, comes out of the same round-robin
-  // process a real World Cup uses, not "the 4 toughest remaining teams."
-  //
-  // Standings use the standard World Cup bonus-point system: win 4, draw 2,
-  // loss 0, plus a bonus point for scoring 28+ (our proxy for 4+ tries,
-  // since the match sim only produces a final score) and a losing bonus for
-  // losing by 7 or fewer. Ties broken by points difference, then points for.
-  //
-  // The top 2 of each pool (12 teams) go straight to the Round of 16; the
-  // other 4 R16 slots go to the best 4 third-placed teams across all 6
-  // pools. The Round of 16 pairing rule below (A1-C3, B1-D3, C1-A3, D1-B3,
-  // E1-D2, F1-B2, A2/C2 vs E2/F2) is World Rugby's own confirmed format —
-  // see "The new Men's Rugby World Cup draw format explained,"
-  // world.rugby, Dec 2025. World Rugby also publishes a permutation table
-  // for the case where a "wrong" pool's third qualifies instead of the one
-  // a slot was designed for; that table wasn't retrievable, so this fills
-  // any open "vs 3rd" slot with whichever qualifying third is left over —
-  // sound (no same-pool clash is possible either way, since each slot's
-  // designated third is always from a DIFFERENT pool than its opponent),
-  // just not guaranteed to match World Rugby's exact assignment in that
-  // specific edge case. The Quarterfinal/Semifinal/Final bracket tree isn't
-  // publicly detailed yet either (only venues/dates are confirmed), so
-  // R16 winners are paired in a standard seeded tree — provisional, best
-  // available until World Rugby publishes the actual fixture schedule.
-  function bonusPointStandings(teams) {
-    // teams: [{nation, elo, isYou}]. Plays every pair once, returns a
-    // sorted standings table plus the raw match list.
-    const table = teams.map((t) => ({ nation: t.nation, elo: t.elo, isYou: !!t.isYou, pts: 0, pf: 0, pa: 0 }));
-    const byNation = new Map(table.map((row) => [row.nation, row]));
-    for (let i = 0; i < teams.length; i++) {
-      for (let j = i + 1; j < teams.length; j++) {
-        const a = teams[i], b = teams[j];
-        const result = simulateMatch(a.elo, b.elo);
-        const rowA = byNation.get(a.nation), rowB = byNation.get(b.nation);
-        rowA.pf += result.myScore; rowA.pa += result.oppScore;
-        rowB.pf += result.oppScore; rowB.pa += result.myScore;
-        if (result.won) rowA.pts += 4; else rowB.pts += 4;
-        if (Math.abs(result.myScore - result.oppScore) <= 7) (result.won ? rowB : rowA).pts += 1;
-        if (result.myScore >= 28) rowA.pts += 1;
-        if (result.oppScore >= 28) rowB.pts += 1;
-
-        if (a.isYou || b.isYou) {
-          const you = a.isYou ? a : b;
-          const oppRow = a.isYou ? rowB : rowA;
-          const won = a.isYou ? result.won : !result.won;
-          const myScore = a.isYou ? result.myScore : result.oppScore;
-          const oppScore = a.isYou ? result.oppScore : result.myScore;
-          campaign.log.push({ nation: oppRow.nation, myScore, oppScore, won });
-          if (won) campaign.wins += 1; else campaign.losses += 1;
-        }
-      }
-    }
-    table.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf);
-    return table;
+  // Where team's Elo would rank if slotted into the real current 26-nation
+  // table — opponents you've played never move (see playMatch), so this is
+  // always your team measured against a stable, real-world yardstick.
+  function leaderboardRank(elo) {
+    const table = Object.values(RWC2027.pools).flat()
+      .map((t) => ({ nation: t.nation, elo: t.elo }))
+      .sort((a, b) => b.elo - a.elo);
+    let rank = table.findIndex((t) => elo >= t.elo);
+    if (rank === -1) rank = table.length;
+    const above = rank > 0 ? table[rank - 1] : null;
+    const below = rank < table.length ? table[rank] : null;
+    return { rank: rank + 1, total: table.length + 1, above, below };
   }
 
-  // Resolves a single bracket match. If your XV is a participant, this is a
-  // real logged match (uses your real teamElo); otherwise it's a background
-  // sim purely to find out who you'll face next.
-  function resolveBracketMatch(a, b, roundLabel) {
-    const result = simulateMatch(a.elo, b.elo, 0.6);
-    const winner = result.won ? a : b; // always correct, independent of who's "you"
-    if (a.isYou || b.isYou) {
-      const oppRow = a.isYou ? b : a;
-      const won = a.isYou ? result.won : !result.won;
-      const myScore = a.isYou ? result.myScore : result.oppScore;
-      const oppScore = a.isYou ? result.oppScore : result.myScore;
-      campaign.log.push({ nation: oppRow.nation, myScore, oppScore, won, roundLabel });
-      if (won) campaign.wins += 1; else campaign.losses += 1;
-      return { winner, wonIfYou: won };
-    }
-    return { winner, wonIfYou: null };
+  function teamStatusText() {
+    const { rank, total, above, below } = leaderboardRank(team.elo);
+    let context = "";
+    if (above && below) context = `, between ${above.nation} and ${below.nation}`;
+    else if (below) context = `, just ahead of ${below.nation}`;
+    else if (above) context = `, just behind ${above.nation}`;
+    return `${team.name || "Unsaved Team"} · Elo ${team.elo} · Ranked #${rank} of ${total}${context}`;
   }
 
-  function simulateRealWorldCup2027() {
-    const poolNames = Object.keys(RWC2027.pools);
-    const myPool = poolNames[Math.floor(Math.random() * poolNames.length)];
+  // ---------- World ranking (leaderboard) ----------
+  // Emphasis form: your team in the accent hue, every real nation in a
+  // neutral muted tone — the story is "where does YOUR team sit," not
+  // "compare 26 nations," so this deliberately isn't a categorical palette.
+  // Bar scale is NOT zero-based: Elo is an interval scale (no meaningful
+  // zero, like temperature), so truncating to the data's real range is the
+  // honest choice here, not the misleading move it would be for a ratio
+  // scale like revenue or counts — a 100-point Elo gap is a real, visible
+  // difference in win probability and should read as one.
+  function renderLeaderboardScreen() {
+    const realTable = Object.values(RWC2027.pools).flat()
+      .map((t) => ({ nation: t.nation, elo: t.elo, isYou: false }));
+    const entries = [...realTable, { nation: team.name || "Your Team", elo: team.elo, isYou: true }]
+      .sort((a, b) => b.elo - a.elo);
 
-    const standingsByPool = {};
-    poolNames.forEach((poolName) => {
-      const realTeams = RWC2027.pools[poolName];
-      let teams;
-      if (poolName === myPool) {
-        // Your XV takes one of the pool's 4 real slots — same as any real
-        // team in a 4-team pool, you play the other 3.
-        const bumped = Math.floor(Math.random() * realTeams.length);
-        teams = realTeams.map((t, i) => (i === bumped ? { nation: "Your XV", elo: campaign.teamElo, isYou: true } : t));
-      } else {
-        teams = realTeams;
-      }
-      standingsByPool[poolName] = bonusPointStandings(teams);
-    });
+    const values = entries.map((e) => e.elo);
+    const scaleMin = Math.min(...values) - 40; // headroom so the lowest bar isn't a bare sliver
+    const scaleMax = Math.max(...values) + 20;
+    const scaleSpan = scaleMax - scaleMin;
 
-    // campaign.log now has your 3 pool matches (in round-robin order, not
-    // necessarily fixture order — the 2027 fixture schedule isn't public).
-    campaign.log.forEach((entry, i) => { entry.roundLabel = `Pool ${myPool} Match ${i + 1}`; });
-
-    const myStandings = standingsByPool[myPool];
-    const myRow = myStandings.find((r) => r.isYou);
-    const myPosition = myStandings.indexOf(myRow) + 1; // 1-4
-
-    const thirds = poolNames.map((p) => ({ pool: p, ...standingsByPool[p][2] }));
-    thirds.sort((x, y) => y.pts - x.pts || (y.pf - y.pa) - (x.pf - x.pa) || y.pf - x.pf);
-    const qualifyingThirdPools = new Set(thirds.slice(0, 4).map((t) => t.pool));
-
-    const advanced = myPosition <= 2 || (myPosition === 3 && qualifyingThirdPools.has(myPool));
-    if (!advanced) {
-      return endCampaign(false, "pool");
-    }
-
-    // Build the 16 real bracket participants as {nation, elo, isYou}.
-    const seed = (poolName, place) => {
-      const row = standingsByPool[poolName][place - 1];
-      return { nation: row.isYou ? "Your XV" : row.nation, elo: row.elo, isYou: !!row.isYou };
-    };
-    const qualifyingThirds = thirds.slice(0, 4); // [{pool, nation, elo, isYou, pts, pf, pa}, ...]
-    const usedThirdPools = new Set();
-    const thirdFor = (wantPool) => {
-      const exact = qualifyingThirds.find((t) => t.pool === wantPool && !usedThirdPools.has(t.pool));
-      const pick = exact || qualifyingThirds.find((t) => !usedThirdPools.has(t.pool));
-      usedThirdPools.add(pick.pool);
-      return { nation: pick.isYou ? "Your XV" : pick.nation, elo: pick.elo, isYou: !!pick.isYou };
-    };
-
-    const r16Matches = {
-      R16_A: [seed("A", 1), thirdFor("C")],
-      R16_B: [seed("B", 1), thirdFor("D")],
-      R16_C: [seed("C", 1), thirdFor("A")],
-      R16_D: [seed("D", 1), thirdFor("B")],
-      R16_E: [seed("E", 1), seed("D", 2)],
-      R16_F: [seed("F", 1), seed("B", 2)],
-      R16_G: [seed("A", 2), seed("E", 2)],
-      R16_H: [seed("C", 2), seed("F", 2)],
-    };
-
-    const r16Winners = {};
-    for (const key of Object.keys(r16Matches)) {
-      const [a, b] = r16Matches[key];
-      const { winner, wonIfYou } = resolveBracketMatch(a, b, "Round of 16");
-      r16Winners[key] = winner;
-      if (wonIfYou === false) return endCampaign(false);
-    }
-
-    const qfPairs = [["R16_A", "R16_B"], ["R16_C", "R16_D"], ["R16_E", "R16_F"], ["R16_G", "R16_H"]];
-    const qfWinners = [];
-    for (const [k1, k2] of qfPairs) {
-      const { winner, wonIfYou } = resolveBracketMatch(r16Winners[k1], r16Winners[k2], "Quarterfinal");
-      qfWinners.push(winner);
-      if (wonIfYou === false) return endCampaign(false);
-    }
-
-    const sfPairs = [[qfWinners[0], qfWinners[1]], [qfWinners[2], qfWinners[3]]];
-    const sfWinners = [];
-    for (const [a, b] of sfPairs) {
-      const { winner, wonIfYou } = resolveBracketMatch(a, b, "Semifinal");
-      sfWinners.push(winner);
-      if (wonIfYou === false) return endCampaign(false);
-    }
-
-    const { wonIfYou } = resolveBracketMatch(sfWinners[0], sfWinners[1], "Final");
-    if (wonIfYou === false) return endCampaign(false);
-    return endCampaign(true);
-  }
-
-  // ---------- History Mode: a real run through a real past World Cup ----------
-  // Same idea as Rugby World Cup 2027, pointed at history instead of the
-  // future: your XV replaces one real team in a real pool from that year and
-  // plays a real pool campaign (your matches + the other real teams' matches
-  // against each other), using each nation's real Elo as it stood right
-  // before THAT tournament (data/historical_elo.json).
-  //
-  // The difference from 2027: everything past the pool stage already really
-  // happened, so it isn't re-simulated. Once your finishing position in the
-  // pool is known, we look up whichever REAL team finished in that exact
-  // position historically and trace THEIR real tournament path (their real
-  // QF/SF/Final opponents, straight from data/rwc_history.json) — you're
-  // stepping into that slot's real draw, whether or not it's the specific
-  // team you replaced. Only your own matches at each stage are simulated.
-  //
-  // Standard format for every year here is top-2-advance, no wildcard
-  // thirds. 1999 is the one exception: it used 5 pools of 4 with pool
-  // winners going straight through and runners-up needing to win an
-  // extra play-off round (not modeled here) to reach the real quarterfinal
-  // — approximated as "only the pool winner is guaranteed to advance."
-  function simulateRealHistoryYear() {
-    const t = RWC_HISTORY[historyYear];
-    const eloMap = HISTORICAL_ELO[historyYear] || {};
-    // Real Elo has drifted upward across the professional era — 1987's
-    // tracked field averages ~1737, 2023's ~1876, purely from how the
-    // rating pool/methodology evolved, not because 1987 sides were
-    // objectively worse. Your own drafted squad's Elo is always derived the
-    // same era-agnostic way (see ELO_REF_VALUE/computeTeam), so left
-    // uncorrected, an average squad already carries a built-in ~100+ point
-    // edge in an earlier year that it wouldn't have in a recent one — 1987
-    // plays meaningfully easier than 2023 for the exact same drafted XV.
-    // Shifting this year's whole field so its mean lands on ELO_REF_VALUE
-    // (the same reference your own team-Elo conversion assumes) equalizes
-    // difficulty across years while leaving each year's REAL relative
-    // rankings (who was actually the best team that year) untouched. Scoped
-    // to this lookup only, not HISTORICAL_ELO itself — Gauntlet mode
-    // deliberately wants the real, undistorted historical Elo to identify
-    // the genuine best team-seasons ever, drift included.
-    const yearEloValues = Object.values(eloMap);
-    const yearMean = yearEloValues.reduce((a, b) => a + b, 0) / (yearEloValues.length || 1);
-    const eloShift = ELO_REF_VALUE - yearMean;
-    const eloOf = (nation) => (eloMap[nation] ?? 1350) + eloShift; // untracked nation (e.g. Ivory Coast) fallback shifted too
-
-    const poolNames = t.pools.map((p) => p.pool);
-    const myPoolLabel = poolNames[Math.floor(Math.random() * poolNames.length)];
-    const myPool = t.pools.find((p) => p.pool === myPoolLabel);
-    const bumped = Math.floor(Math.random() * myPool.teams.length);
-
-    const teams = myPool.teams.map((nation, i) =>
-      i === bumped
-        ? { nation: "Your XV", elo: campaign.teamElo, isYou: true }
-        : { nation, elo: eloOf(nation) }
-    );
-    const standings = bonusPointStandings(teams);
-    campaign.log.forEach((entry, i) => { entry.roundLabel = `Pool ${myPoolLabel} Match ${i + 1}`; });
-
-    const myRow = standings.find((r) => r.isYou);
-    const myPosition = standings.indexOf(myRow) + 1;
-
-    const guaranteedAdvance = historyYear === "1999" || historyYear === 1999 ? myPosition === 1 : myPosition <= 2;
-    if (!guaranteedAdvance) {
-      return endCampaign(false, "pool");
-    }
-
-    // Whoever really finished in this exact pool position historically —
-    // could be the team you replaced, could be a different real team if
-    // your XV's results shuffled the table — is who you inherit the bracket
-    // SLOT from for the next match only. The bracket's tree structure past
-    // that is fixed by history and doesn't care about your hypothetical
-    // results, so after each round `tracking` moves to whoever REALLY won
-    // that real match — if your slot's real occupant really won, keep
-    // tracing them; if they really lost (very possible — you can easily
-    // beat a team your slot's real occupant lost to), the bracket really
-    // continued with the OTHER side, so trace THEM forward instead. Your
-    // own simulated win/loss only decides whether your run continues, never
-    // who occupies the next slot.
-    let tracking = myPool.teams[myPosition - 1];
-
-    const stages = [
-      ["Quarterfinal", t.quarterfinals],
-      ["Semifinal", t.semifinals],
-      ["Final", [t.final]],
-    ];
-    for (const [roundLabel, matches] of stages) {
-      const m = matches.find((x) => x.winner === tracking || x.loser === tracking);
-      if (!m) {
-        // No real match at this stage for the slot you're now tracking
-        // (only possible for 1999's unmodeled play-off round) — nothing
-        // further to trace, so the run is credited as complete as far as
-        // it actually got to play.
-        return endCampaign(true);
-      }
-      const opponentNation = m.winner === tracking ? m.loser : m.winner;
-      const { wonIfYou } = resolveBracketMatch(
-        { nation: "Your XV", elo: campaign.teamElo, isYou: true },
-        { nation: opponentNation, elo: eloOf(opponentNation), isYou: false },
-        roundLabel
-      );
-      if (wonIfYou === false) return endCampaign(false);
-      tracking = m.winner; // the real bracket continues with whoever really won
-      if (roundLabel === "Final") return endCampaign(true);
-    }
-  }
-
-  function endCampaign(reachedTheEnd, reason) {
-    showScreen("end");
-    const title = $("end-title");
-    const subtitle = $("end-subtitle");
-    if (reachedTheEnd) {
-      if (campaign.mode === "history") {
-        title.textContent = "YOU WOULD HAVE WON IT";
-        title.style.color = "var(--win)";
-        subtitle.textContent = campaign.losses === 0
-          ? `Your XV won the ${historyYear} Rugby World Cup ${campaign.wins}-0, unbeaten.`
-          : `Your XV won the ${historyYear} Rugby World Cup, finishing ${campaign.wins}-${campaign.losses} — a group-stage loss didn't stop the run.`;
-      } else if (campaign.mode === "worldcup") {
-        title.textContent = "WORLD CHAMPIONS";
-        title.style.color = "var(--win)";
-        subtitle.textContent = campaign.losses === 0
-          ? `Your XV won the Rugby World Cup ${campaign.wins}-0, unbeaten.`
-          : `Your XV won the Rugby World Cup, finishing ${campaign.wins}-${campaign.losses} — a pool-stage loss didn't stop the run.`;
-      } else if (campaign.mode === "gauntlet") {
-        title.textContent = "GAUNTLET CLEARED";
-        title.style.color = "var(--win)";
-        subtitle.textContent = `Your XV beat all 10 of the highest Elo team-seasons ever recorded, ${campaign.wins}-0.`;
-      } else {
-        title.textContent = "UNDEFEATED";
-        title.style.color = "var(--win)";
-        subtitle.textContent = `Your XV went ${campaign.wins}-0 through every real 2027 World Cup qualifier.`;
-      }
-    } else if (reason === "pool") {
-      title.textContent = "DIDN'T ADVANCE";
-      title.style.color = "var(--loss)";
-      subtitle.textContent = `Your XV finished pool play ${campaign.wins}-${campaign.losses} and missed the knockout stage.`;
-    } else if (campaign.mode === "regular") {
-      const good = campaign.wins >= campaign.losses;
-      title.textContent = "CAMPAIGN COMPLETE";
-      title.style.color = good ? "var(--win)" : "var(--loss)";
-      subtitle.textContent = `Your XV finished the regular competition ${campaign.wins}-${campaign.losses}.`;
-    } else if (campaign.mode === "gauntlet") {
-      title.textContent = "GAUNTLET COMPLETE";
-      title.style.color = "var(--loss)";
-      subtitle.textContent = `Your XV played all 10 of the highest Elo team-seasons ever recorded, finishing ${campaign.wins}-${campaign.losses}.`;
-    } else if (campaign.mode === "worldcup" || campaign.mode === "history") {
-      // A pool-stage loss doesn't end a World Cup/History Mode run (see the
-      // reachedTheEnd branches above) — only elimination does, so this text
-      // must not imply "unbeaten" was ever the bar to clear here.
-      title.textContent = "KNOCKED OUT";
-      title.style.color = "var(--loss)";
-      const lastRound = campaign.log.length ? campaign.log[campaign.log.length - 1].roundLabel : "";
-      const tournament = campaign.mode === "history" ? `${historyYear} Rugby World Cup` : "Rugby World Cup";
-      subtitle.textContent = `Your XV's ${tournament} run ended at the ${lastRound}, finishing ${campaign.wins}-${campaign.losses}.`;
-    } else {
-      title.textContent = "RUN OVER";
-      title.style.color = "var(--loss)";
-      const lastRound = campaign.log.length ? campaign.log[campaign.log.length - 1].roundLabel : "";
-      subtitle.textContent = `Your unbeaten run ended at ${lastRound}, finishing ${campaign.wins}-${campaign.losses}.`;
-    }
-    renderNarrativeLog($("end-log"), campaign.log);
-  }
-
-  function appendResultRow(container, entry) {
-    const row = document.createElement("div");
-    row.className = "result-row " + (entry.won ? "win" : "loss");
-    const oppLabel = entry.year
-      ? `${entry.year} ${flagFor(entry.nation)} ${entry.nation}`
-      : `${flagFor(entry.nation)} ${entry.nation}`;
-    row.innerHTML = `
-      <span class="rr-tag">${entry.won ? "Win" : "Loss"}</span>
-      <span>Your XV vs ${oppLabel}</span>
-      <span>${entry.myScore}–${entry.oppScore}</span>
-    `;
-    container.appendChild(row);
-  }
-
-  function appendNarrative(container, text) {
-    const div = document.createElement("div");
-    div.className = "log-narrative";
-    div.textContent = text;
-    container.appendChild(div);
-  }
-
-  // World Cup / History Mode results read as a story — the pool draw
-  // announced up front, then each knockout opponent named before the
-  // result that follows it — rather than a flat list of scores with no
-  // sense of what tournament shape produced them. Regular Competition and
-  // Gauntlet have no pool/bracket structure, so they stay a flat list.
-  function renderNarrativeLog(container, log) {
-    container.innerHTML = "";
-    const isBracketMode = log.length > 0 && /^Pool /.test(log[0].roundLabel || "");
-    if (!isBracketMode) {
-      log.forEach((entry) => appendResultRow(container, entry));
-      return;
-    }
-
-    const poolEntries = log.filter((e) => /^Pool /.test(e.roundLabel));
-    const knockoutEntries = log.filter((e) => !/^Pool /.test(e.roundLabel));
-
-    if (poolEntries.length) {
-      const poolLetter = poolEntries[0].roundLabel.match(/^Pool (\S+)/)[1];
-      const oppNames = poolEntries.map((e) => `${flagFor(e.nation)} ${e.nation}`).join(", ");
-      appendNarrative(container, `You were drawn into Pool ${poolLetter}, with ${oppNames}.`);
-      poolEntries.forEach((entry) => appendResultRow(container, entry));
-    }
-
-    knockoutEntries.forEach((entry) => {
-      appendNarrative(container, `${entry.roundLabel}: ${flagFor(entry.nation)} ${entry.nation}`);
-      appendResultRow(container, entry);
-    });
-  }
-
-  function shareText() {
-    const lines = campaign.log.map((e) => (e.won ? "🟢" : "🔴"));
-    const record = `${campaign.wins}-${campaign.log.length - campaign.wins}`;
-    return `Undefeated XV: ${record}\n${lines.join("")}\nBuild your own XV.`;
-  }
-
-  // ---------- World Cup mode: year picker (1987-2027) ----------
-  // Reached from the completed draft screen's "World Cup" button — the
-  // squad is already built, so picking a year starts the campaign directly
-  // rather than resetting anything.
-  function renderHistoryYearList() {
-    const list = $("history-year-list");
+    const list = $("leaderboard-list");
     list.innerHTML = "";
-    const years = [...Object.keys(RWC_HISTORY).sort((a, b) => a - b), "2027"];
-    years.forEach((year) => {
-      const isFuture = year === "2027";
+    entries.forEach((e, i) => {
+      const pct = clamp(((e.elo - scaleMin) / scaleSpan) * 100, 3, 100);
+      const row = document.createElement("div");
+      row.className = "leaderboard-row" + (e.isYou ? " is-you" : "");
+      row.innerHTML = `
+        <span class="lb-rank">${i + 1}</span>
+        <span class="lb-flag">${e.isYou ? "🏉" : flagFor(e.nation)}</span>
+        <span class="lb-bar-wrap">
+          <span class="lb-name">${e.nation}</span>
+          <span class="lb-track"><span class="lb-fill" style="width:${pct}%"></span></span>
+          <span class="lb-value">${Math.round(e.elo)}</span>
+        </span>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  // ---------- Explore screen ----------
+  function renderExploreScreen() {
+    $("team-status").textContent = teamStatusText();
+
+    const q = $("explore-search").value.trim().toLowerCase();
+    const opponents = buildOpponentList()
+      .filter((o) => !q
+        || o.nation.toLowerCase().includes(q)
+        || (o.year && String(o.year).includes(q))
+        || (o.isCurrent && "current".includes(q)))
+      .sort((a, b) => b.elo - a.elo)
+      .slice(0, 300);
+
+    const list = $("explore-list");
+    list.innerHTML = "";
+    opponents.forEach((o) => {
       const row = document.createElement("div");
       row.className = "pick-row";
-      const meta = isFuture
-        ? "The real draw — hasn't been played yet"
-        : `Won by ${flagFor(RWC_HISTORY[year].champion)} ${RWC_HISTORY[year].champion}`;
+      const label = o.isCurrent ? "current" : `${o.year}${o.wonThatYear ? " 🏆" : ""}`;
       row.innerHTML = `
         <div class="pr-left">
-          <div class="pr-name">${year} Rugby World Cup</div>
-          <div class="pr-meta">${meta}</div>
+          <div class="pr-name">${flagFor(o.nation)} ${o.nation}</div>
+          <div class="pr-meta">${label}</div>
         </div>
-        <div class="pr-rating">›</div>
+        <div class="pr-rating">${Math.round(o.elo)}</div>
       `;
-      row.addEventListener("click", () => {
-        if (isFuture) {
-          startCampaign("worldcup");
-        } else {
-          historyYear = year;
-          startCampaign("history");
-        }
+      row.addEventListener("click", () => playMatch(o));
+      list.appendChild(row);
+    });
+  }
+
+  function playMatch(opponent) {
+    const result = simulateMatch(team.elo, opponent.elo);
+    const delta = eloDelta(team.elo, opponent.elo, result.won);
+    const eloBefore = team.elo;
+    const eloAfter = eloBefore + delta;
+    lastMatch = { opponent, result, delta, eloBefore, eloAfter };
+    team.elo = eloAfter;
+    team.matches.push({
+      nation: opponent.nation, year: opponent.year, oppElo: opponent.elo,
+      myScore: result.myScore, oppScore: result.oppScore, won: result.won,
+      eloBefore, eloAfter, delta, timestamp: Date.now(),
+    });
+    // Auto-persist an already-named team after every match so ladder
+    // progress survives a refresh without requiring a manual re-save each
+    // time — an unsaved (never-named) team still just lives in memory
+    // until "Save team" is used for the first time.
+    if (team.savedId) persistTeam();
+    renderEndScreen();
+    showScreen("end");
+  }
+
+  function renderEndScreen() {
+    $("save-team-form").classList.add("hidden");
+    const { opponent, result, delta, eloAfter } = lastMatch;
+    const title = $("end-title");
+    const subtitle = $("end-subtitle");
+    const oppLabel = opponent.isCurrent ? `${opponent.nation}` : `${opponent.year} ${opponent.nation}`;
+    title.textContent = result.won ? "WIN" : "LOSS";
+    title.style.color = result.won ? "var(--win)" : "var(--loss)";
+    subtitle.textContent = `Your XV ${result.won ? "beat" : "lost to"} ${oppLabel} ${result.myScore}–${result.oppScore}. `
+      + `Elo ${delta >= 0 ? "+" : ""}${delta} → ${eloAfter}.`;
+
+    const log = $("end-log");
+    log.innerHTML = "";
+    const narrative = document.createElement("div");
+    narrative.className = "log-narrative";
+    narrative.textContent = teamStatusText();
+    log.appendChild(narrative);
+
+    const row = document.createElement("div");
+    row.className = "result-row " + (result.won ? "win" : "loss");
+    row.innerHTML = `
+      <span class="rr-tag">${result.won ? "Win" : "Loss"}</span>
+      <span>Your XV vs ${flagFor(opponent.nation)} ${oppLabel}</span>
+      <span>${result.myScore}–${result.oppScore}</span>
+    `;
+    log.appendChild(row);
+  }
+
+  // ---------- Save / load teams (browser-local, no login) ----------
+  const SAVE_KEY = "undefeatedxv_v2_teams";
+
+  function loadSavedTeams() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVE_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  }
+
+  function writeSavedTeams(teams) {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(teams));
+  }
+
+  function persistTeam() {
+    const teams = loadSavedTeams();
+    const record = {
+      id: team.savedId,
+      name: team.name,
+      elo: team.elo,
+      matches: team.matches,
+      // Store just enough to rebuild each slot: its key and the player's
+      // identity — the full player record (rating etc.) is re-looked-up
+      // from PLAYERS on load, so a save never goes stale against the
+      // current data even if ratings get retuned later.
+      slots: slots.map((s) => ({ key: s.key, name: s.player?.name, nation: s.player?.nation })),
+      savedAt: Date.now(),
+    };
+    const idx = teams.findIndex((t) => t.id === record.id);
+    if (idx === -1) teams.push(record); else teams[idx] = record;
+    writeSavedTeams(teams);
+  }
+
+  // Native prompt()/alert() turned out unreliable for this — no visible
+  // feedback if a browser silently blocks a repeated dialog, and an empty
+  // submission (blank input, hit Enter/OK) fails with zero indication why,
+  // which reads as "the button just doesn't work." An inline form/button
+  // avoids native dialogs entirely and always shows something happened.
+  function saveTeam() {
+    if (!team.savedId) {
+      const form = $("save-team-form");
+      form.classList.remove("hidden");
+      const input = $("save-team-name-input");
+      input.value = team.name || "";
+      input.focus();
+      return;
+    }
+    persistTeam();
+    flashSaveConfirmation();
+  }
+
+  function confirmSaveTeamName() {
+    const name = $("save-team-name-input").value.trim();
+    if (!name) {
+      $("save-team-name-input").focus();
+      return;
+    }
+    team.name = name;
+    team.savedId = `t_${Date.now()}`;
+    persistTeam();
+    $("save-team-form").classList.add("hidden");
+    renderEndScreen(); // refresh the displayed team name in the log
+    flashSaveConfirmation();
+  }
+
+  function flashSaveConfirmation() {
+    const btn = $("btn-save-team");
+    const original = btn.textContent;
+    btn.textContent = "Saved ✓";
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = original;
+      btn.disabled = false;
+    }, 1500);
+  }
+
+  function renderSavedTeamsList() {
+    const list = $("saved-teams-list");
+    const teams = loadSavedTeams().sort((a, b) => b.savedAt - a.savedAt);
+    list.innerHTML = "";
+    if (teams.length === 0) {
+      list.innerHTML = `<p class="pick-empty">No saved teams yet — build one and hit "Save team" after a match.</p>`;
+      return;
+    }
+    teams.forEach((t) => {
+      const wins = t.matches.filter((m) => m.won).length;
+      const row = document.createElement("div");
+      row.className = "pick-row";
+      row.innerHTML = `
+        <div class="pr-left">
+          <div class="pr-name">${t.name}</div>
+          <div class="pr-meta">Elo ${t.elo} · ${wins}-${t.matches.length - wins} · ${t.matches.length} match${t.matches.length === 1 ? "" : "es"}</div>
+        </div>
+        <button class="btn-ghost-small" data-delete="${t.id}">Delete</button>
+      `;
+      row.querySelector(".pr-left").addEventListener("click", () => loadTeam(t.id));
+      row.querySelector("[data-delete]").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!confirm(`Delete "${t.name}"? This can't be undone.`)) return;
+        writeSavedTeams(loadSavedTeams().filter((x) => x.id !== t.id));
+        renderSavedTeamsList();
       });
       list.appendChild(row);
     });
+  }
+
+  function loadTeam(id) {
+    const record = loadSavedTeams().find((t) => t.id === id);
+    if (!record) return;
+    const playersByKey = new Map(PLAYERS.map((p) => [`${p.name}|${p.nation}`, p]));
+    slots = FORMATION.map((f) => {
+      const saved = record.slots.find((s) => s.key === f.key);
+      const player = saved ? playersByKey.get(`${saved.name}|${saved.nation}`) : null;
+      return { ...f, player: player || null };
+    });
+    team = { name: record.name, savedId: record.id, elo: record.elo, matches: record.matches };
+    renderSlots();
+    showScreen("explore");
+    renderExploreScreen();
+  }
+
+  // ---------- Daily Challenge ----------
+  // Same 15-slot formation, but instead of spinning/searching the whole
+  // dataset, each slot offers exactly 4 real candidates — one sampled from
+  // each of 4 rating bands (top ~8%, next ~17%, next ~30%, bottom ~45%) so
+  // every pick is a real decision, not "4 near-clones." Seeded by the
+  // calendar date, so every visitor gets the exact same 60 candidates
+  // (15 slots x 4) on a given day — deterministic, no server needed to keep
+  // it fair. Score = the same computeTeam() formula used everywhere else,
+  // so it's comparable across players with zero match-simulation randomness.
+  const DAILY_KEY = "undefeatedxv_v2_daily";
+  const DAILY_EPOCH = new Date(2026, 7, 1); // Aug 1, 2026 = Day 1
+
+  function dailyDayNumber() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((today - DAILY_EPOCH) / 86400000) + 1;
+  }
+
+  function loadDailyStore() {
+    try {
+      return JSON.parse(localStorage.getItem(DAILY_KEY) || "{}");
+    } catch {
+      return {};
+    }
+  }
+  function saveDailyStore(store) {
+    localStorage.setItem(DAILY_KEY, JSON.stringify(store));
+  }
+
+  function buildDailyPool() {
+    const rng = seededRandom(`daily|${todayKey()}`);
+    const usedKeys = new Set();
+    return FORMATION.map((slot) => {
+      const eligible = PLAYERS.filter((p) => (p.positions || [p.position]).includes(slot.pos))
+        .sort((a, b) => b.rating - a.rating);
+      const n = eligible.length;
+      const bandBounds = [0, Math.max(1, Math.floor(n * 0.08)), Math.max(2, Math.floor(n * 0.25)), Math.max(3, Math.floor(n * 0.55)), n];
+      const candidates = [];
+      for (let b = 0; b < 4; b++) {
+        const lo = bandBounds[b], hi = Math.max(bandBounds[b + 1], lo + 1);
+        const band = eligible.slice(lo, hi).filter((p) => !usedKeys.has(`${p.name}|${p.nation}`));
+        const pool = band.length ? band : eligible.filter((p) => !usedKeys.has(`${p.name}|${p.nation}`));
+        const pick = pool[Math.floor(rng() * pool.length)];
+        candidates.push(pick);
+        usedKeys.add(`${pick.name}|${pick.nation}`);
+      }
+      return { slotKey: slot.key, slotLabel: slot.label, candidates };
+    });
+  }
+
+  // Same nation for every player that day (seeded off the date, like the
+  // candidate pool). Restricted to the middle third of the real current
+  // table by Elo, not the full range — a uniformly random opponent let the
+  // draw decide the result more than the draft did (South Africa/NZ at the
+  // top are a near-auto-loss no matter how well you draft; Canada/Romania
+  // at the bottom are a near-auto-win no matter how badly you draft). The
+  // middle band is still 8 different real nations, so the puzzle still
+  // varies day to day, but every day is a comparably fair test of the
+  // squad you actually built.
+  function dailyOpponentPool() {
+    const nations = Object.values(RWC2027.pools).flat().slice().sort((a, b) => a.elo - b.elo);
+    const third = Math.floor(nations.length / 3);
+    return nations.slice(third, nations.length - third);
+  }
+
+  function dailyOpponent() {
+    const rng = seededRandom(`daily-opp|${todayKey()}`);
+    const pool = dailyOpponentPool();
+    return pool[Math.floor(rng() * pool.length)];
+  }
+
+  function renderDailyOpponentBanner() {
+    const opp = dailyOpponent();
+    $("daily-opponent-banner").innerHTML =
+      `Today's opponent: <strong>${flagFor(opp.nation)} ${opp.nation}</strong> <span class="dob-elo">(Elo ${opp.elo})</span>`;
+    $("daily-opponent-banner").classList.remove("hidden");
+  }
+
+  function startDailyChallenge() {
+    // The pick itself is ALWAYS blind here (renderDailyPickPane never shows
+    // a rating, regardless of this flag — that's the whole mode) but the
+    // reveal on the result screen should show them, via buildSlotCard's own
+    // blindMode check. blindMode is a free-play home-screen toggle that
+    // persists across the whole session, so a prior blind free-play draft
+    // could otherwise leak into here and hide ratings on the reveal too.
+    blindMode = false;
+    const key = todayKey();
+    const store = loadDailyStore();
+    if (store.history && store.history[key]) {
+      renderDailyResultScreen(store.history[key]);
+      showScreen("dailyResult");
+      return;
+    }
+    draftMode = "daily";
+    slots = FORMATION.map((f) => ({ ...f, player: null }));
+    dailyPickTiers = new Array(FORMATION.length).fill(null);
+    dailyPool = buildDailyPool();
+    $("spin-controls").classList.add("hidden");
+    renderDailyOpponentBanner();
+    renderSlots();
+    renderDailyPickPane();
+    showScreen("draft");
+  }
+
+  function renderDailyPickPane() {
+    const content = $("pick-content");
+    const slotIndex = slots.findIndex((s) => !s.player);
+    if (slotIndex === -1) {
+      finishDailyChallenge();
+      return;
+    }
+    const dayData = dailyPool[slotIndex];
+    content.innerHTML = "";
+    const heading = document.createElement("div");
+    heading.className = "spin-era-heading";
+    heading.innerHTML = `
+      <div class="se-name">Daily Challenge · ${dayData.slotLabel}</div>
+      <div class="se-sub">No ratings shown — go with who you'd actually pick. Revealed at the end.</div>
+    `;
+    content.appendChild(heading);
+
+    const list = document.createElement("div");
+    list.className = "picker-list";
+    dayData.candidates.forEach((p, tier) => {
+      const row = document.createElement("div");
+      row.className = "pick-row";
+      const years = (p.world_cups || []).join(", ") || (isModern(p) ? "2018–2025" : "");
+      row.innerHTML = `
+        <div class="pr-left">
+          <div class="pr-name">${flagFor(p.nation)} ${p.display_name || p.name}</div>
+          <div class="pr-meta">${p.position} · ${p.nation} <span class="squad-tag">· ${years}</span></div>
+        </div>
+      `;
+      row.addEventListener("click", () => {
+        slots[slotIndex].player = p;
+        dailyPickTiers[slotIndex] = tier;
+        renderSlots();
+        renderDailyPickPane();
+      });
+      list.appendChild(row);
+    });
+    content.appendChild(list);
+  }
+
+  function finishDailyChallenge() {
+    const { teamRating, teamElo } = computeTeam();
+    const opponent = dailyOpponent();
+    const result = simulateMatch(teamElo, opponent.elo);
+    const key = todayKey();
+    const store = loadDailyStore();
+    let streak = store.streak || 0;
+    // The streak tracks consecutive days WON, not just consecutive days
+    // played — showing up and losing today's match breaks it exactly like
+    // skipping a day would. That's the whole point of simulating a real
+    // match here instead of just grading the picks.
+    if (store.lastPlayedDate) {
+      const diffDays = Math.round((new Date(key) - new Date(store.lastPlayedDate)) / 86400000);
+      streak = diffDays === 0 ? streak : (diffDays === 1 && result.won) ? streak + 1 : (result.won ? 1 : 0);
+    } else {
+      streak = result.won ? 1 : 0;
+    }
+    store.streak = streak;
+    store.lastPlayedDate = key;
+    store.history = store.history || {};
+    // The squad itself is the actual payoff — persisted here (not just the
+    // score) so the result screen can show who you drafted, both right now
+    // and if you come back to today's already-completed result later after
+    // slots has been overwritten by something else (Explore, a fresh draft).
+    const entry = {
+      score: teamRating,
+      tiers: dailyPickTiers.slice(),
+      squad: slots.map((s) => ({ key: s.key, name: s.player?.name, nation: s.player?.nation })),
+      opponent: { nation: opponent.nation, elo: opponent.elo },
+      result: { myScore: result.myScore, oppScore: result.oppScore, won: result.won },
+    };
+    store.history[key] = entry;
+    store.bestScore = Math.max(store.bestScore || 0, teamRating);
+    saveDailyStore(store);
+    renderDailyResultScreen(entry);
+    showScreen("dailyResult");
+  }
+
+  const TIER_SQUARES = ["🟩", "🟨", "🟧", "🟥"];
+
+  function dailyShareText(entry) {
+    const grid = entry.tiers.map((t) => TIER_SQUARES[t] ?? "⬜").join("");
+    const store = loadDailyStore();
+    const matchLine = entry.result
+      ? `${entry.result.won ? "✅ Beat" : "❌ Lost to"} ${entry.opponent.nation} ${entry.result.myScore}-${entry.result.oppScore}\n`
+      : "";
+    return `Undefeated XV — Daily #${dailyDayNumber()}\nRating: ${entry.score}\n${grid}\n${matchLine}🔥 ${store.streak || 0} day win streak`;
+  }
+
+  function renderDailyResultScreen(entry) {
+    const store = loadDailyStore();
+    $("daily-result-title").textContent = `Daily #${dailyDayNumber()}`;
+    // Restore slots from the SAVED squad, not whatever slots currently holds
+    // — re-visiting today's already-completed result after doing something
+    // else (Explore, a fresh free-play draft) must still show the real XV
+    // that earned this score, not stale/unrelated state.
+    if (entry.squad) {
+      const playersByKey = new Map(PLAYERS.map((p) => [`${p.name}|${p.nation}`, p]));
+      slots = FORMATION.map((f) => {
+        const saved = entry.squad.find((s) => s.key === f.key);
+        const player = saved ? playersByKey.get(`${saved.name}|${saved.nation}`) : null;
+        return { ...f, player: player || null };
+      });
+    }
+    renderSquadInto("daily-result-squad", false);
+    $("daily-result-score").textContent = entry.score;
+
+    // Older cached daily entries (from before match simulation existed)
+    // won't have result/opponent — guard so revisiting one doesn't break.
+    const matchEl = $("daily-result-match");
+    if (entry.result && entry.opponent) {
+      matchEl.classList.remove("hidden");
+      matchEl.classList.toggle("win", entry.result.won);
+      matchEl.classList.toggle("loss", !entry.result.won);
+      matchEl.innerHTML = `
+        <span class="rr-tag">${entry.result.won ? "Win" : "Loss"}</span>
+        <span>vs ${flagFor(entry.opponent.nation)} ${entry.opponent.nation}</span>
+        <span>${entry.result.myScore}–${entry.result.oppScore}</span>
+      `;
+    } else {
+      matchEl.classList.add("hidden");
+    }
+
+    $("daily-result-grid").innerHTML = entry.tiers
+      .map((t) => `<span class="tier-square tier-${t}">${TIER_SQUARES[t] ?? "⬜"}</span>`)
+      .join("");
+    $("daily-result-streak").textContent = `🔥 ${store.streak || 0} day win streak · Best: ${store.bestScore || entry.score}`;
+    $("btn-daily-share").onclick = async () => {
+      const text = dailyShareText(entry);
+      try {
+        await navigator.clipboard.writeText(text);
+        $("btn-daily-share").textContent = "Copied ✓";
+        setTimeout(() => ($("btn-daily-share").textContent = "📋 Share result"), 1500);
+      } catch {
+        alert(text);
+      }
+    };
   }
 
   // ---------- Reset ----------
@@ -987,6 +1095,9 @@
     currentSpinEra = null;
     dateChangeUsed = false;
     teamChangeUsed = false;
+    team = { name: null, savedId: null, elo: TEAM_START_ELO, matches: [] };
+    $("spin-controls").classList.remove("hidden");
+    $("daily-opponent-banner").classList.add("hidden");
     renderSlots();
     renderPickPane();
   }
@@ -998,11 +1109,10 @@
     });
     $("btn-start").addEventListener("click", () => {
       blindMode = !$("toggle-stats").checked;
-      historyYear = null;
+      draftMode = "spin";
       resetDraft();
       showScreen("draft");
     });
-    $("btn-history-back").addEventListener("click", () => showScreen("draft"));
     $("btn-how").addEventListener("click", () => showScreen("how"));
     $("btn-how-back").addEventListener("click", () => showScreen("home"));
     $("btn-ratings").addEventListener("click", () => {
@@ -1014,21 +1124,44 @@
     $("btn-spin-all").addEventListener("click", spinAll);
     $("btn-spin-date").addEventListener("click", spinChangeDate);
     $("btn-spin-team").addEventListener("click", spinChangeTeam);
-    $("btn-mode-regular").addEventListener("click", () => startCampaign("regular"));
-    $("btn-mode-gauntlet").addEventListener("click", () => startCampaign("gauntlet"));
-    $("btn-mode-worldcup").addEventListener("click", () => {
-      renderHistoryYearList();
-      showScreen("historyYear");
+    $("btn-explore").addEventListener("click", () => {
+      // Before any match is played, the team's ladder Elo IS the squad's
+      // actual computed strength (same rating-to-Elo conversion computeTeam()
+      // already uses elsewhere) — not the flat TEAM_START_ELO placeholder
+      // resetDraft() sets before a single player is even picked. Once a
+      // match has been played, team.elo is real ladder history and must not
+      // be overwritten by re-deriving it from the squad again.
+      if (team.matches.length === 0) team.elo = computeTeam().teamElo;
+      showScreen("explore");
+      renderExploreScreen();
     });
-    $("btn-restart").addEventListener("click", () => showScreen("home"));
-    $("btn-copy").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(shareText());
-        $("btn-copy").textContent = "Copied!";
-        setTimeout(() => ($("btn-copy").textContent = "Copy result"), 1500);
-      } catch (e) {
-        alert(shareText());
-      }
+    $("btn-explore-back").addEventListener("click", () => showScreen("draft"));
+    $("explore-search").addEventListener("input", renderExploreScreen);
+    $("btn-leaderboard").addEventListener("click", () => {
+      showScreen("leaderboard");
+      renderLeaderboardScreen();
+    });
+    $("btn-leaderboard-back").addEventListener("click", () => showScreen("explore"));
+    $("btn-daily").addEventListener("click", startDailyChallenge);
+    $("btn-daily-back").addEventListener("click", () => showScreen("home"));
+    $("btn-load-team").addEventListener("click", () => {
+      showScreen("savedTeams");
+      renderSavedTeamsList();
+    });
+    $("btn-saved-teams-back").addEventListener("click", () => showScreen("home"));
+    $("btn-save-team").addEventListener("click", saveTeam);
+    $("btn-save-team-confirm").addEventListener("click", confirmSaveTeamName);
+    $("save-team-name-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") confirmSaveTeamName();
+    });
+    $("btn-play-another").addEventListener("click", () => {
+      $("save-team-form").classList.add("hidden");
+      showScreen("explore");
+      renderExploreScreen();
+    });
+    $("btn-restart").addEventListener("click", () => {
+      $("save-team-form").classList.add("hidden");
+      showScreen("home");
     });
   }
 

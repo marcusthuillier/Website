@@ -1220,6 +1220,47 @@ body {
   line-height: 1.6;
 }
 
+/* ── ROLE LADDER (company pages) ── */
+.role-ladder {
+  border-left: 2px solid var(--border-light);
+  margin: 1.2rem 0 2.2rem 0.45rem;
+}
+.role-step { position: relative; padding: 0 0 1.1rem 1.4rem; }
+.role-step:last-child { padding-bottom: 0; }
+.role-step::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 0.15rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+.role-step--current::before {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-glow);
+}
+.role-dates {
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text-faint);
+  font-weight: 600;
+  margin-bottom: 0.15rem;
+}
+.role-step--current .role-dates { color: var(--accent-warm); }
+.role-title {
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+.role-step--current .role-title { color: var(--text); font-weight: 700; font-size: 1.1rem; }
+.role-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.1rem; }
 /* ── BLOG POST CARDS ── */
 .blog-post-card {
   background: var(--bg-card);
@@ -1438,6 +1479,14 @@ body {
 @media (max-width: 480px) {
   .teaser-grid { grid-template-columns: 1fr; }
   .bento-grid { grid-template-columns: 1fr; }
+}
+
+/* Items marked inline as "grid-column: span 3" (home page bento tile and the
+   Undefeated XV teaser) span the full row instead, so they don't force a third
+   column when the grid collapses to 2 or 1 columns on smaller screens. */
+@media (max-width: 768px) {
+  .teaser-grid > [style*="span 3"],
+  .bento-grid > [style*="span 3"] { grid-column: 1 / -1 !important; }
 }
 
 @media print {

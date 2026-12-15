@@ -54,13 +54,143 @@
     <div class="ai-projects">
 
       <div class="ai-project-card">
+        <div class="ai-project-label">Product DS · Network Effects · networkx · On/Off Ratings</div>
+        <div class="ai-project-title">NBA Passing Networks — Do the Hubs Make Everyone Better? (60 Team-Seasons)</div>
+        <div class="ai-project-desc">
+          Every completed pass between teammates in 2022–23 and 2023–24 from NBA player tracking, built into one passing network per team. PageRank finds the hubs; team on/off ratings measure whether the team plays better with them on the court. The product parallel: whether a platform's power users lift everyone around them.
+        </div>
+        <div class="ai-project-desc" style="margin-top:0.6rem;">
+          Hubs come with much better offence (Spearman ρ = 0.48), but mostly because of their own scoring and passing. Controlling for that, centrality adds ~2.9 points per 100 possessions (p = 0.0015), moving explained variance only from 26.7% to 28.5%, and nothing on net rating. Centrality is a stable trait year to year (r = 0.65); on/off is noisy (r = 0.36–0.46). <a href="https://medium.com/p/20b585b1271b" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+        </div>
+        <div class="elo-chart-wrap" style="margin-top:1rem;">
+          <div class="elo-chart-header">
+            <span class="elo-chart-title">On-Court Minus Off-Court Offensive Rating — Top Passing Hubs</span>
+            <span class="elo-chart-source">stats.nba.com via nba_api · 529 player-seasons</span>
+          </div>
+          <canvas id="networkChart" height="200"></canvas>
+        </div>
+        <div class="card-tags" style="margin-top:0.8rem;">
+          <span class="tag">Python</span>
+          <span class="tag">networkx</span>
+          <span class="tag">PageRank</span>
+          <span class="tag">On/Off Analysis</span>
+          <span class="tag">statsmodels</span>
+          <span class="tag">nba_api</span>
+        </div>
+      </div>
+
+      <div class="ai-project-card">
+        <div class="ai-project-label">Product DS · Learning to Rank · LightGBM LambdaRank</div>
+        <div class="ai-project-title">Ranking the Ballon d'Or — a Search Model, Then Shown the World Cup (2016–2023)</div>
+        <div class="ai-project-desc">
+          Seven Ballon d'Or votes as ranking labels, 3,000–3,800 candidates a year from the open Transfermarkt dataset (club minutes, goals, Champions League progress, market value). LightGBM LambdaRank, each year predicted by a model trained only on the other six. The same technique behind search results and product listings.
+        </div>
+        <div class="ai-project-desc" style="margin-top:0.6rem;">
+          First version, club football only: NDCG@10 0.812, and its biggest misses were tournament heroes (Modrić 2018 44th, Messi 2023 20th). The tournaments were obtainable: squads and results from Wikipedia, player stats from StatsBomb for WC 2018, Euro 2020 and WC 2022. With them: NDCG@10 0.855, beating market value, goals + assists and the club-only model in all 7 years (p = 0.008). Messi 2023 goes 20th to 1st, Modrić 44th to 7th. Defenders still miss (Chiellini 602nd). Corrected Dec 2026. <a href="https://medium.com/@marcus.thuillier/i-trained-a-search-engine-to-pick-the-ballon-dor-it-can-t-see-the-world-cup-4997063fdec2" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+        </div>
+        <div class="elo-chart-wrap" style="margin-top:1rem;">
+          <div class="elo-chart-header">
+            <span class="elo-chart-title">Mean NDCG@10 Across 7 Held-Out Years</span>
+            <span class="elo-chart-source">Ballon d'Or rankings (Wikipedia) · open Transfermarkt dataset</span>
+          </div>
+          <canvas id="rankingChart" height="200"></canvas>
+        </div>
+        <div class="card-tags" style="margin-top:0.8rem;">
+          <span class="tag">Python</span>
+          <span class="tag">LightGBM</span>
+          <span class="tag">LambdaRank</span>
+          <span class="tag">NDCG</span>
+          <span class="tag">Learning to Rank</span>
+          <span class="tag">Transfermarkt</span>
+        </div>
+      </div>
+
+      <div class="ai-project-card">
+        <div class="ai-project-label">Marketing Science · Budget Optimization · Hill Curves · scipy</div>
+        <div class="ai-project-title">Squad Budget Optimization — the Optimizer Wanted a €157m Goalkeeper (1,089 Club-Seasons)</div>
+        <div class="ai-project-desc">
+          Squad market value by position for every big-five club-season 2012–13 to 2023–24 (open Transfermarkt dataset), one Hill saturation curve per position, then a constrained optimizer to split a fixed budget — the same workflow marketing teams run after a mix model.
+        </div>
+        <div class="ai-project-desc" style="margin-top:0.6rem;">
+          Unconstrained, the optimizer put 75% of the budget in goal: it followed a barely-identified curve far beyond any real club. The split-by-position model also forecast later seasons worse than total value alone (R² 0.475 vs 0.506). Kept within splits clubs actually use, the gain is ~1.8 points a season, almost all from a slightly bigger goalkeeper share (p = 0.012). <a href="https://medium.com/@marcus.thuillier/i-asked-an-optimizer-how-to-spend-a-football-budget-it-told-me-to-buy-a-157m-goalkeeper-9015a0a57cda" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+        </div>
+        <div class="elo-chart-wrap" style="margin-top:1rem;">
+          <div class="elo-chart-header">
+            <span class="elo-chart-title">Share of Squad Value Spent in Goal (%)</span>
+            <span class="elo-chart-source">open Transfermarkt dataset · median big-five squad</span>
+          </div>
+          <canvas id="budgetChart" height="200"></canvas>
+        </div>
+        <div class="card-tags" style="margin-top:0.8rem;">
+          <span class="tag">Python</span>
+          <span class="tag">scipy</span>
+          <span class="tag">Hill Curves</span>
+          <span class="tag">Constrained Optimization</span>
+          <span class="tag">statsmodels</span>
+          <span class="tag">Transfermarkt</span>
+        </div>
+      </div>
+
+      <div class="ai-project-card">
+        <div class="ai-project-label">Marketing Science · Uplift Modeling · T-Learner · Qini</div>
+        <div class="ai-project-title">Coaching-Change Uplift — Who Responds to a New NBA Coach? (19 Mid-Season Changes)</div>
+        <div class="ai-project-desc">
+          Every mid-season NBA coaching change 2012–13 to 2022–23 (Wikipedia), 201 affected players against 5,463 control rows, propensity-weighted because fired coaches come from losing teams (.376 vs .510 win rate). A LightGBM T-learner scores each player's predicted uplift; a Qini curve tests whether targeting by it beats random.
+        </div>
+        <div class="ai-project-desc" style="margin-top:0.6rem;">
+          No detectable average effect on minutes or production (95% CIs span zero). For production the Qini curve beat 88% of 500 shuffled rankings — not significant (p = 0.12); for minutes it was worse than random. The treated players ranked highest actually improved the least. The model produced four tidy segments; the data supported one. <a href="https://medium.com/@marcus.thuillier/my-uplift-model-found-four-kinds-of-nba-player-the-data-found-one-6d5ac6a25e69" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+        </div>
+        <div class="elo-chart-wrap" style="margin-top:1rem;">
+          <div class="elo-chart-header">
+            <span class="elo-chart-title">Actual Production Effect by Predicted-Uplift Quartile (Game Score per 36)</span>
+            <span class="elo-chart-source">stats.nba.com via nba_api · propensity-weighted</span>
+          </div>
+          <canvas id="upliftChart" height="200"></canvas>
+        </div>
+        <div class="card-tags" style="margin-top:0.8rem;">
+          <span class="tag">Python</span>
+          <span class="tag">Uplift Modeling</span>
+          <span class="tag">T-Learner</span>
+          <span class="tag">LightGBM</span>
+          <span class="tag">Propensity Weighting</span>
+          <span class="tag">nba_api</span>
+        </div>
+      </div>
+
+      <div class="ai-project-card">
+        <div class="ai-project-label">Marketing Science · Incrementality · Synthetic Control · Placebo Tests</div>
+        <div class="ai-project-title">Transfer Incrementality — Did Six Big January Signings Actually Work? (Premier League)</div>
+        <div class="ai-project-desc">
+          Van Dijk, Aubameyang, Bruno Fernandes, Luis Díaz, Kulusevski and Enzo Fernández, picked before looking at results. Each club gets a synthetic twin — a weighted mix of clubs that signed nobody, matched on pre-signing results — and the same test is run on every non-signing club as a placebo.
+        </div>
+        <div class="ai-project-desc" style="margin-top:0.6rem;">
+          Five of six clubs improved on a naive before/after. Against their twins, only Bruno Fernandes stands out (largest of 20 clubs, rank p = 0.05), and the stricter standard test does not flag him. Pooled, goal difference rose +0.41/match (p = 0.095) while shots-on-target difference fell — goals moving without chances looks like finishing luck. <a href="https://medium.com/@marcus.thuillier/75-million-for-van-dijk-did-it-move-the-needle-by-february-04c07c7015f4" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+        </div>
+        <div class="elo-chart-wrap" style="margin-top:1rem;">
+          <div class="elo-chart-header">
+            <span class="elo-chart-title">Goal Difference per Match vs Synthetic Twin, After the Signing</span>
+            <span class="elo-chart-source">football-data.co.uk · signing dates from Wikipedia</span>
+          </div>
+          <canvas id="incrementalityChart" height="200"></canvas>
+        </div>
+        <div class="card-tags" style="margin-top:0.8rem;">
+          <span class="tag">Python</span>
+          <span class="tag">Synthetic Control</span>
+          <span class="tag">Placebo Inference</span>
+          <span class="tag">Causal Inference</span>
+          <span class="tag">scipy</span>
+          <span class="tag">Premier League</span>
+        </div>
+      </div>
+
+      <div class="ai-project-card">
         <div class="ai-project-label">Marketing Science · Causal Inference · Interrupted Time Series</div>
         <div class="ai-project-title">Do Manager Changes Work? Causal Evaluation of 7 La Liga Sackings</div>
         <div class="ai-project-desc">
           When a manager is fired and results improve, is it causation or regression to the mean? Seven mid-season La Liga manager changes tested three ways: naive before/after, Interrupted Time Series, and Google CausalImpact — the same toolkit used to evaluate whether a marketing campaign actually lifted sales or just coincided with a seasonal uptick.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Naive comparison: 3 of 7 improved. ITS and CausalImpact: 0 of 7 statistically significant. Two of the three apparent successes were flagged as regression-to-the-mean risk — sackings happen when performance is abnormally bad, so results tend to recover regardless of who replaces. And the test was underpowered by design: with xGD this noisy, detecting a real 0.3 xGD/match effect needs ~184 matches either side of the change, not the 11–27 a mid-season sacking leaves.
+          Seven La Liga changes: 3 of 7 improved naively, 0 of 7 significant under ITS and CausalImpact, and the test needed ~184 matches a side. So I pooled 257 mid-season changes across the big five leagues (2012-13 to 2023-24) against clubs in the same slump that kept their manager: sacked clubs gained +0.35 points/match, the controls +0.28. About 80% of the bounce is regression to the mean; the real effect is +0.07 points/match (95% CI 0.00 to 0.13). Corrected Dec 2026. <a href="https://medium.com/@marcus.thuillier/did-zidane-actually-fix-real-madrid-a-causal-inference-test-on-manager-changes-8194327faf85" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
  <a href="https://medium.com/@marcus.thuillier/did-zidane-actually-fix-real-madrid-a-causal-inference-test-on-manager-changes-8194327faf85" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>        </div>
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
@@ -112,12 +242,12 @@
           How much credit does the scorer deserve? 304 La Liga goals reconstructed into passing chains and attributed three ways: last-touch (100% to scorer), linear by touch count, and a Shapley-style role-weighted split (40% scorer, 30% assister, 30% build-up). The same question decides how digital conversions get credited across marketing channels.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Last-touch gives the scorer 100% on every goal. Shapley gives them 49.6%. The most undervalued player: Jordi Alba — ranked 145th by last-touch, 41st by Shapley. His involvement earlier in chains was invisible to the default method. Most overvalued: John Guidetti — 21st by last-touch, 73rd by Shapley.
+          Last-touch gives the scorer 100% on every goal; my hand-weighted "Shapley" gave 49.6%, but those weights were my choice. Data-driven credit (expected threat, all 380 matches, 945 goals): the scorer earns 89% of the goal, because the finish is most of its value, and 54% of the chance itself; assisters earn 44% of the chance. Jordi Alba's jump holds: 249th by goals, 59th by chances created. Corrected Dec 2026. <a href="https://medium.com/@marcus.thuillier/who-really-scores-the-goal-football-as-a-lesson-in-attribution-modelling-d1f3ec8f51c4" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
  <a href="https://medium.com/@marcus.thuillier/who-really-scores-the-goal-football-as-a-lesson-in-attribution-modelling-d1f3ec8f51c4" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>        </div>
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
             <span class="elo-chart-title">Scorer's Share of Goal Credit — by Attribution Method</span>
-            <span class="elo-chart-source">La Liga · StatsBomb open data · 304 goals · 100 matches</span>
+            <span class="elo-chart-source">La Liga 2015/16 · StatsBomb open data · data-driven = expected threat, 945 goals, 380 matches</span>
           </div>
           <canvas id="attributionMethodChart" height="200"></canvas>
         </div>
@@ -138,7 +268,7 @@
           Can you estimate price elasticity of demand from observational ticket data? Team Marketing Report prices for 30 MLB teams across 2011, 2013, and 2015 — a real $15–$53 spread — matched to official home attendance. Two specifications: cross-sectional log-log OLS with year effects, then team fixed effects to absorb brand and market confounders.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Cross-section: elasticity +0.34, p&lt;0.001 — positive. Teams with higher prices draw more fans because of brand equity, not despite the price. Add team fixed effects: +0.25, p=0.136 — not significant. The bias disappears but so does the signal. Three time points per team is not enough variation to identify direction. Even winning gets humbled: a .450 to .550 win rate comes with ~17% more attendance across teams, but only ~9% within teams, and not significant.
+          Cross-section: elasticity +0.34, p&lt;0.001: positive, because brand drives both price and attendance. With team fixed effects on three seasons: +0.25, not significant. I blamed the small sample, then rebuilt it with nine seasons of TMR prices (260 team-seasons): within-team elasticity +0.33, now significant. More data sharpened the wrong answer. Teams raise prices when they expect demand to rise, so observational prices can't identify elasticity. Corrected Dec 2026. <a href="https://medium.com/@marcus.thuillier/why-measuring-price-elasticity-is-harder-than-it-looks-ea0db95fdaa5" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
  <a href="https://medium.com/@marcus.thuillier/why-measuring-price-elasticity-is-harder-than-it-looks-ea0db95fdaa5" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>        </div>
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
@@ -159,17 +289,17 @@
 
       <div class="ai-project-card">
         <div class="ai-project-label">Marketing Science · Lead Scoring · Logistic Regression · XGBoost · SHAP</div>
-        <div class="ai-project-title">NBA Rookie Lead Scoring — Who Will Break Through? (1,599 Rookies, 1996–97 to 2015–16)</div>
+        <div class="ai-project-title">NBA Rookie Lead Scoring — Who Will Break Through? (1,189 Rookies, 1996–97 to 2015–16)</div>
         <div class="ai-project-desc">
-          Which NBA rookies will establish sustained careers — and which will wash out? Logistic regression and XGBoost trained on 1,599 rookie seasons, predicting sustained league presence. The marketing parallel: scoring inbound leads at the moment of acquisition, before any behavioral signals exist, to decide who is worth the development investment.
+          Which NBA rookies will establish sustained careers — and which will wash out? Logistic regression and XGBoost trained on 1,189 true rookie seasons, predicting sustained league presence. The marketing parallel: scoring inbound leads at the moment of acquisition, before any behavioral signals exist, to decide who is worth the development investment.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          AUC 0.85. The top SHAP feature by a large margin was entry age — not rookie stats. Players who entered under 23 activated at 57.4% vs 24.8% for those 23 and older: a 2.3x lift. A static characteristic present before a meaningful minute was played was the strongest predictor of long-term success.
+          AUC 0.84. The top SHAP feature was entry age, not rookie stats. Players who debuted before 24 lasted at 46.8% vs 14.6% for those 24 and older: a 3.2x lift. It survives a draft-position control: each extra year at debut still cuts the odds of a long career by ~24% (p &lt; 0.0001). Corrected Dec 2026: the first version counted 1996-97 veterans as rookies.
  <a href="https://medium.com/@marcus.thuillier/the-nbas-7-friends-in-10-days-c888e1415a47" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>        </div>
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
             <span class="elo-chart-title">SHAP Feature Importance — Top 5 Predictors of Rookie Activation</span>
-            <span class="elo-chart-source">XGBoost · 1,599 rookies · 1996–2016 · nba_api · mean |SHAP| value</span>
+            <span class="elo-chart-source">XGBoost · 1,189 rookies · 1996–2016 · nba_api · mean |SHAP| value</span>
           </div>
           <canvas id="shapImpChart" height="200"></canvas>
         </div>
@@ -186,12 +316,12 @@
       <!-- CAPSTONE: 20-model series wrap-up — uncomment, add Medium link, and move to the top of .ai-projects when published
       <div class="ai-project-card">
         <div class="ai-project-label">Marketing Science · Series Wrap-Up · 20 Models</div>
-        <div class="ai-project-title">20 Models on Sports Data: Prediction Was Easy, Proving Cause Almost Never Worked</div>
+        <div class="ai-project-title">20 Models on Sports Data: Prediction Was Easy. Cause Was Not.</div>
         <div class="ai-project-desc">
           Twenty marketing, growth and product data science techniques, each applied to real sports data, every result published including the nulls. Segmentation, churn, forecasting, ranking and more on one side; attribution, mix models, incrementality and uplift on the other.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          11 clear results, 5 partial, 4 nulls, and all 4 nulls are causal questions. Seven lessons: baselines are hard to beat, one event is not evidence, observational data cannot answer some questions, response curves can be your own assumptions, clean results hide bugs, missing signals beat better algorithms, and the centre of a network is not its cause. <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          10 clear results, 6 partial, 4 nulls, and all 4 nulls are causal questions. Before writing it up I audited every assumption in all 20 models: 13 articles now carry a correction note (veterans counted as rookies, a pitcher salary counted twice, a look-ahead bias, hand-picked weights, and two "the data didn't have it" limits that the data did have). <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
@@ -210,145 +340,10 @@
       </div>
       -->
 
-      <!-- MODEL 20: Network Effects — uncomment, add Medium link, and move to the top of .ai-projects when published
-      <div class="ai-project-card">
-        <div class="ai-project-label">Product DS · Network Effects · networkx · On/Off Ratings</div>
-        <div class="ai-project-title">NBA Passing Networks — Do the Hubs Make Everyone Better? (60 Team-Seasons)</div>
-        <div class="ai-project-desc">
-          Every completed pass between teammates in 2022–23 and 2023–24 from NBA player tracking, built into one passing network per team. PageRank finds the hubs; team on/off ratings measure whether the team plays better with them on the court. The product parallel: whether a platform's power users lift everyone around them.
-        </div>
-        <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Hubs come with much better offence (Spearman ρ = 0.48), but mostly because of their own scoring and passing. Controlling for that, centrality adds ~2.9 points per 100 possessions (p = 0.0015), moving explained variance only from 26.7% to 28.5%, and nothing on net rating. Centrality is a stable trait year to year (r = 0.65); on/off is noisy (r = 0.36–0.46). <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
-        </div>
-        <div class="elo-chart-wrap" style="margin-top:1rem;">
-          <div class="elo-chart-header">
-            <span class="elo-chart-title">On-Court Minus Off-Court Offensive Rating — Top Passing Hubs</span>
-            <span class="elo-chart-source">stats.nba.com via nba_api · 529 player-seasons</span>
-          </div>
-          <canvas id="networkChart" height="200"></canvas>
-        </div>
-        <div class="card-tags" style="margin-top:0.8rem;">
-          <span class="tag">Python</span>
-          <span class="tag">networkx</span>
-          <span class="tag">PageRank</span>
-          <span class="tag">On/Off Analysis</span>
-          <span class="tag">statsmodels</span>
-          <span class="tag">nba_api</span>
-        </div>
-      </div>
-      -->
 
-      <!-- MODEL 19: Learning to Rank — uncomment, add Medium link, and move to the top of .ai-projects when published
-      <div class="ai-project-card">
-        <div class="ai-project-label">Product DS · Learning to Rank · LightGBM LambdaRank</div>
-        <div class="ai-project-title">Ranking the Ballon d'Or — a Search Model That Can't See the World Cup (2016–2023)</div>
-        <div class="ai-project-desc">
-          Seven Ballon d'Or votes as ranking labels, 3,000–3,800 candidates a year from the open Transfermarkt dataset (club minutes, goals, Champions League progress, market value). LightGBM LambdaRank, each year predicted by a model trained only on the other six. The same technique behind search results and product listings.
-        </div>
-        <div class="ai-project-desc" style="margin-top:0.6rem;">
-          NDCG@10 of 0.812 vs 0.685 for ranking by market value and 0.676 by goals + assists; the model wins 6 of 7 years and 7 of 7 respectively (p = 0.031, 0.016). The biggest misses are all tournament heroes: Modrić 2018 (model 44th), Chiellini 2021 (1,158th), Messi 2023 (20th). The data is club football only. <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
-        </div>
-        <div class="elo-chart-wrap" style="margin-top:1rem;">
-          <div class="elo-chart-header">
-            <span class="elo-chart-title">Mean NDCG@10 Across 7 Held-Out Years</span>
-            <span class="elo-chart-source">Ballon d'Or rankings (Wikipedia) · open Transfermarkt dataset</span>
-          </div>
-          <canvas id="rankingChart" height="200"></canvas>
-        </div>
-        <div class="card-tags" style="margin-top:0.8rem;">
-          <span class="tag">Python</span>
-          <span class="tag">LightGBM</span>
-          <span class="tag">LambdaRank</span>
-          <span class="tag">NDCG</span>
-          <span class="tag">Learning to Rank</span>
-          <span class="tag">Transfermarkt</span>
-        </div>
-      </div>
-      -->
 
-      <!-- MODEL 18: Budget Optimization — uncomment, add Medium link, and move to the top of .ai-projects when published
-      <div class="ai-project-card">
-        <div class="ai-project-label">Marketing Science · Budget Optimization · Hill Curves · scipy</div>
-        <div class="ai-project-title">Squad Budget Optimization — the Optimizer Wanted a €157m Goalkeeper (1,089 Club-Seasons)</div>
-        <div class="ai-project-desc">
-          Squad market value by position for every big-five club-season 2012–13 to 2023–24 (open Transfermarkt dataset), one Hill saturation curve per position, then a constrained optimizer to split a fixed budget — the same workflow marketing teams run after a mix model.
-        </div>
-        <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Unconstrained, the optimizer put 75% of the budget in goal: it followed a barely-identified curve far beyond any real club. The split-by-position model also forecast later seasons worse than total value alone (R² 0.475 vs 0.506). Kept within splits clubs actually use, the gain is ~1.8 points a season, almost all from a slightly bigger goalkeeper share (p = 0.012). <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
-        </div>
-        <div class="elo-chart-wrap" style="margin-top:1rem;">
-          <div class="elo-chart-header">
-            <span class="elo-chart-title">Share of Squad Value Spent in Goal (%)</span>
-            <span class="elo-chart-source">open Transfermarkt dataset · median big-five squad</span>
-          </div>
-          <canvas id="budgetChart" height="200"></canvas>
-        </div>
-        <div class="card-tags" style="margin-top:0.8rem;">
-          <span class="tag">Python</span>
-          <span class="tag">scipy</span>
-          <span class="tag">Hill Curves</span>
-          <span class="tag">Constrained Optimization</span>
-          <span class="tag">statsmodels</span>
-          <span class="tag">Transfermarkt</span>
-        </div>
-      </div>
-      -->
 
-      <!-- MODEL 17: Uplift — uncomment, add Medium link, and move to the top of .ai-projects when published
-      <div class="ai-project-card">
-        <div class="ai-project-label">Marketing Science · Uplift Modeling · T-Learner · Qini</div>
-        <div class="ai-project-title">Coaching-Change Uplift — Who Responds to a New NBA Coach? (19 Mid-Season Changes)</div>
-        <div class="ai-project-desc">
-          Every mid-season NBA coaching change 2012–13 to 2022–23 (Wikipedia), 201 affected players against 5,463 control rows, propensity-weighted because fired coaches come from losing teams (.376 vs .510 win rate). A LightGBM T-learner scores each player's predicted uplift; a Qini curve tests whether targeting by it beats random.
-        </div>
-        <div class="ai-project-desc" style="margin-top:0.6rem;">
-          No detectable average effect on minutes or production (95% CIs span zero). For production the Qini curve beat 88% of 500 shuffled rankings — not significant (p = 0.12); for minutes it was worse than random. The treated players ranked highest actually improved the least. The model produced four tidy segments; the data supported one. <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
-        </div>
-        <div class="elo-chart-wrap" style="margin-top:1rem;">
-          <div class="elo-chart-header">
-            <span class="elo-chart-title">Actual Production Effect by Predicted-Uplift Quartile (Game Score per 36)</span>
-            <span class="elo-chart-source">stats.nba.com via nba_api · propensity-weighted</span>
-          </div>
-          <canvas id="upliftChart" height="200"></canvas>
-        </div>
-        <div class="card-tags" style="margin-top:0.8rem;">
-          <span class="tag">Python</span>
-          <span class="tag">Uplift Modeling</span>
-          <span class="tag">T-Learner</span>
-          <span class="tag">LightGBM</span>
-          <span class="tag">Propensity Weighting</span>
-          <span class="tag">nba_api</span>
-        </div>
-      </div>
-      -->
 
-      <!-- MODEL 16: Incrementality — uncomment, add Medium link, and move to the top of .ai-projects when published
-      <div class="ai-project-card">
-        <div class="ai-project-label">Marketing Science · Incrementality · Synthetic Control · Placebo Tests</div>
-        <div class="ai-project-title">Transfer Incrementality — Did Six Big January Signings Actually Work? (Premier League)</div>
-        <div class="ai-project-desc">
-          Van Dijk, Aubameyang, Bruno Fernandes, Luis Díaz, Kulusevski and Enzo Fernández, picked before looking at results. Each club gets a synthetic twin — a weighted mix of clubs that signed nobody, matched on pre-signing results — and the same test is run on every non-signing club as a placebo.
-        </div>
-        <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Five of six clubs improved on a naive before/after. Against their twins, only Bruno Fernandes stands out (largest of 20 clubs, rank p = 0.05), and the stricter standard test does not flag him. Pooled, goal difference rose +0.41/match (p = 0.095) while shots-on-target difference fell — goals moving without chances looks like finishing luck. <a href="[MEDIUM LINK]" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
-        </div>
-        <div class="elo-chart-wrap" style="margin-top:1rem;">
-          <div class="elo-chart-header">
-            <span class="elo-chart-title">Goal Difference per Match vs Synthetic Twin, After the Signing</span>
-            <span class="elo-chart-source">football-data.co.uk · signing dates from Wikipedia</span>
-          </div>
-          <canvas id="incrementalityChart" height="200"></canvas>
-        </div>
-        <div class="card-tags" style="margin-top:0.8rem;">
-          <span class="tag">Python</span>
-          <span class="tag">Synthetic Control</span>
-          <span class="tag">Placebo Inference</span>
-          <span class="tag">Causal Inference</span>
-          <span class="tag">scipy</span>
-          <span class="tag">Premier League</span>
-        </div>
-      </div>
-      -->
 
       <!-- TENNIS: Deciding-set choke — uncomment, add Medium link, and move to the top of .ai-projects when published
       <div class="ai-project-card">
@@ -462,7 +457,7 @@
           Does a major trade reliably shift media sentiment, or does it just look that way for any one event? Daily Google News headlines for 3 major in-season trades — Luka Doncic to the Lakers, Kevin Durant to the Suns, James Harden to the Nets — scored with VADER and DistilBERT, compared before vs. after each trade individually and pooled. 3,204 headlines total.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Doncic alone: not significant. Durant alone: not significant. Harden alone: massive, p &lt; 0.0001 — DistilBERT swings from -0.23 (trade-demand drama) to +0.22 (superteam analysis) the moment the trade happened. Pooled across all 3, the effect is real for both methods (VADER p=0.0025, DistilBERT p&lt;0.0001). A single event didn't have the power to show what three, stacked, clearly do. <a href="https://medium.com/p/40a7dcd0d5da" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          Doncic alone: not significant. Durant alone: not significant. Harden alone: massive, p &lt; 0.0001, after a month of trade-demand drama. Pooled across all 3 the shift looked significant, but drop Harden and nothing moves (VADER p = 0.85, DistilBERT p = 0.77). The pooled result was one trade. Corrected Dec 2026. <a href="https://medium.com/p/40a7dcd0d5da" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
 
         <div class="elo-chart-wrap" style="margin-top:1rem;">
@@ -546,13 +541,13 @@
           At what point in a career does decline become irreversible — and does it depend on position? Kaplan-Meier survival curves plus Cox Proportional Hazard regression on 1,757 NBA careers, 1996–2025. The same technique used to model customer churn timing, applied to careers instead of subscriptions.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Median career: 6.0 seasons. Position doesn't predict survival (log-rank p = 0.083) — power forwards actually last longest. One feature does: peak performance, HR 0.273 [0.250, 0.298]. Concordance 0.82 in-sample, 0.822 out-of-sample across 5 held-out splits — not overfit. But a Schoenfeld-residuals check flags peak performance as violating the model's core assumption (p = 2.6e-43): its effect on risk isn't actually constant across a career. <a href="https://medium.com/@marcus.thuillier/how-long-do-nba-players-last-i-ran-a-survival-analysis-to-find-out-b1c7c2bcc7a7" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          Median career: 7 seasons. Position doesn't predict survival (log-rank p = 0.14). Corrected Dec 2026 after removing pre-1996 debuts and a look-ahead bias: performance in a player's first two seasons cuts career-ending risk ~40% per SD (HR 0.60), concordance 0.73. Draft position matters too (undrafted HR 1.35, p = 0.0008). The protection is front-loaded: odds ratio 0.44 in seasons 3-6 vs 0.74 from season 7. <a href="https://medium.com/@marcus.thuillier/how-long-do-nba-players-last-i-ran-a-survival-analysis-to-find-out-b1c7c2bcc7a7" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
 
         <div class="elo-chart-wrap" style="margin-top:1rem;">
           <div class="elo-chart-header">
             <span class="elo-chart-title">Cox Hazard Ratios — What Predicts Career Survival</span>
-            <span class="elo-chart-source">lifelines Cox PH model · 1,757 players · 1996–2025 · &lt;1.0 = lower churn risk · OOS concordance 0.822</span>
+            <span class="elo-chart-source">lifelines Cox PH · 1,465 players debuting 1996-97+ · first-two-season performance · &lt;1.0 = lower risk · concordance 0.73</span>
           </div>
           <canvas id="survivalHRChart" height="220"></canvas>
         </div>
@@ -574,7 +569,7 @@
           Which teams have the profile of a World Cup winner? Binary classification applied to 35 years of World Cup data — the same technique marketing teams use to score leads. Train on historical converters. Score the current field. Rank by similarity to past winners. Nine positive labels in 240 team-tournament rows. 3.3% positive rate.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Train AUC 0.959. Test AUC 0.968 on the held-out 2022 field. Argentina ranked second at 19 percent in 2022. They won. Before the 2026 tournament, Spain ranked first at 45 percent — the highest score since Spain themselves in 2010. Spain won, beating Argentina 1-0 in the final. The miss: Argentina, scored at 4 percent, made that final. <a href="https://medium.com/p/9e9cf32d193f" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          Train AUC 0.959. Test AUC 0.968 on the held-out 2022 field. Argentina ranked second at 19 percent in 2022. They won. Before the 2026 tournament, Spain ranked first at 45 percent — the highest score since Spain themselves in 2010. Spain won, beating Argentina 1-0 in the final. The miss: Argentina, scored at 4 percent, made that final. The model, trained on eight winners, had learned that champions don't repeat and penalised them for having just won. <a href="https://medium.com/p/9e9cf32d193f" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
 
         <div class="elo-chart-wrap" style="margin-top:1rem;">
@@ -602,7 +597,7 @@
           Can you predict a player's total career value from their first three seasons? Which acquisition channel offers the best LTV:CAC ratio? Gradient boosting regression applied to 25 years of MLB career data — the same payback curve logic used to evaluate paid acquisition channels in marketing.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Early-career WAR strongly predicts lifetime value. Draft picks return the highest LTV:CAC ratio across channels. The payback curve shows most players either earn back their cost within three seasons or never do. <a href="https://medium.com/p/652de69cb03e" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          Early-career WAR strongly predicts lifetime value. Draft picks return the highest LTV:CAC ratio across channels. At free-agent prices the median career returns 1.2x its salary (corrected Dec 2026 from 3.5x: veterans had been counted as 1990 debuts, pitchers' salaries twice, and 1990s wins priced in 2023 dollars). 88% of players earn back their cost, most in their first season. <a href="https://medium.com/p/652de69cb03e" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
         <div class="card-tags" style="margin-top:0.8rem;">
           <span class="tag">Python</span>
@@ -668,7 +663,7 @@
           Where do sports fans drop off on their journey from digital follower to committed season ticket holder? A three-stage funnel built from citable published sources only: 20 clubs, Instagram following from official profiles, PL official attendance figures, and season ticket holder counts from Companies House annual reports. No proxies, no assumptions.
         </div>
         <div class="ai-project-desc" style="margin-top:0.6rem;">
-          Instagram to STH conversion is strongly negatively correlated with follower count (Pearson r = -0.631, p = 0.003). Non-Big-Six clubs convert 9.2x more of their digital audience into season ticket holders than the Big Six. The gap is a supply constraint, not weak demand. Sheffield United converts 2.86% of Instagram followers into STH. Liverpool converts 0.07%. That is a 41x difference. <a href="https://medium.com/@marcus.thuillier/which-premier-league-club-has-the-most-loyal-fans-i-built-a-marketing-funnel-to-find-out-d1b405e81cae" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
+          Smaller clubs seemed to convert 9.2x more of their Instagram followers into season ticket holders (r = -0.63). Corrected Dec 2026: that is mostly arithmetic. A league where every club sells 60% of its stadium as season tickets gives r = -0.62 and an 8.8x gap, so it measures stadium size against reach, not loyalty. Many season-ticket inputs were capacity estimates, and Newcastle's was wrong (club figure: 35,000+, ~70% of home fans). <a href="https://medium.com/@marcus.thuillier/which-premier-league-club-has-the-most-loyal-fans-i-built-a-marketing-funnel-to-find-out-d1b405e81cae" target="_blank" rel="noopener" class="inline-link">Read the full write-up →</a>
         </div>
 
         <div class="elo-chart-wrap" style="margin-top:1rem;">
@@ -1322,8 +1317,8 @@
 
   // ── NBA Career Survival — Cox Hazard Ratios ───────────────────────────────
   (function () {
-    var labels = ['Peak Performance (std)', 'Height', 'Draft Pick'];
-    var values = [0.273, 0.989, 1.000];
+    var labels = ['Early performance (per SD)', 'Later draft pick (per SD)', 'Undrafted', 'Height (per SD)'];
+    var values = [0.597, 1.130, 1.351, 1.191];
     hbar('survivalHRChart', labels, values, null, 0);
   })();
 
@@ -1445,7 +1440,7 @@
   (function () {
     hbar('capstoneChart', ['Clear result', 'Partial', 'Null (all causal questions)'], [11, 5, 4], ' models');
     hbar('networkChart', ['Jokić 22-23', 'Brunson 23-24', 'Dončić 23-24', 'Trae Young 22-23', 'D. Murray 22-23'], [21.1, 17.0, 10.5, 4.5, -0.6], ' pts/100 on minus off', -2);
-    hbar('rankingChart', ['Learning-to-rank model', 'Rank by market value', 'Rank by goals + assists'], [0.812, 0.685, 0.676], ' NDCG@10', 0.5);
+    hbar('rankingChart', ['Model + tournaments', 'Model, club football only', 'Rank by market value', 'Rank by goals + assists'], [0.855, 0.812, 0.685, 0.676], ' NDCG@10', 0.5);
     hbar('budgetChart', ['What clubs actually spend', 'Optimizer, realistic limits', 'Optimizer, no limits'], [6, 18, 75], '% of squad value in goal');
     hbar('upliftChart', ['Q4 (highest predicted)', 'Q3', 'Q2', 'Q1 (lowest predicted)'], [0.44, 0.41, -0.04, -0.15], ' Game Score per 36 (n.s.)', -0.3);
     hbar('incrementalityChart', ['Bruno Fernandes', 'Kulusevski', 'Aubameyang', 'Luis Díaz', 'Van Dijk', 'Enzo Fernández'], [1.47, 1.26, 0.54, 0.05, -0.10, -0.75], ' goals/match vs twin', -1);
@@ -1459,8 +1454,8 @@
   (function () {
     hbar(
       'shapImpChart',
-      ['Age at entry', 'Points per game', 'Steals per game', 'True shooting %', 'Assists per game'],
-      [0.869, 0.544, 0.325, 0.303, 0.266],
+      ['Age at entry', 'Points per game', 'True shooting %', 'Steals per game', 'Rebounds per game'],
+      [0.722, 0.499, 0.314, 0.249, 0.246],
       ' mean |SHAP|'
     );
   })();
@@ -1497,11 +1492,11 @@
     new Chart(document.getElementById('attributionMethodChart'), {
       type: 'bar',
       data: {
-        labels: ['Last-touch', 'Shapley', 'Linear'],
+        labels: ['Last-touch', 'Data-driven: goal', 'Data-driven: chance', 'Hand-weighted', 'Linear'],
         datasets: [{
-          data: [100, 49.6, 40.3],
-          backgroundColor: ['rgba(155,61,54,0.70)', 'rgba(76,114,176,0.70)', 'rgba(90,150,90,0.65)'],
-          borderColor: ['#9B3D36', '#4C72B0', '#5A965A'],
+          data: [100, 88.6, 53.5, 49.6, 40.3],
+          backgroundColor: ['rgba(155,61,54,0.70)', 'rgba(76,114,176,0.80)', 'rgba(76,114,176,0.55)', 'rgba(150,150,150,0.45)', 'rgba(90,150,90,0.65)'],
+          borderColor: ['#9B3D36', '#4C72B0', '#4C72B0', '#999', '#5A965A'],
           borderWidth: 1.5, borderRadius: 4
         }]
       },
